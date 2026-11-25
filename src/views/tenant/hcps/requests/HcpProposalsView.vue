@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { fetchHcpRequests, type Hcp, type HcpRequestState } from '@/api/tenant/hcps'
@@ -11,6 +11,8 @@ import DlPagination from '@/components/DlPagination.vue'
 import { useToast } from '@/composables/useToast'
 import { useUserText } from '@/views/tenant/users/userDisplay'
 import { avatarName, useHcpText } from '../hcpForm'
+import HcpCorrectionsList from '../corrections/HcpCorrectionsList.vue'
+import DlTabs from '@/components/DlTabs.vue'
 
 // My proposals: the professionals I proposed and the answer (waiting, approved by whom, refused and why).
 // Mockup: docs/design/customers-mockups/HcpRequests.html (frame 5)
@@ -18,6 +20,10 @@ const { t } = useI18n()
 const toast = useToast()
 const text = useHcpText()
 const userText = useUserText()
+
+// Two lists: the new professionals I proposed, and my corrections of existing ones (docs/api/hcp-corrections.md).
+const kind = ref('new')
+const kinds = computed(() => [{ value: 'new', label: t('hcps.corrections.tabs.new') }, { value: 'corrections', label: t('hcps.corrections.tabs.corrections') }])
 
 type Row = Hcp & { state: HcpRequestState }
 const rows = shallowRef<Row[]>([])
@@ -65,6 +71,9 @@ const columns = [
     </nav>
     <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[34px]">{{ t('hcps.proposals.title') }}</h1>
 
+    <DlTabs v-model="kind" :label="t('hcps.proposals.title')" :items="kinds">
+      <template #corrections><HcpCorrectionsList mine /></template>
+      <template #new>
     <section class="flex flex-col gap-3 rounded-3xl bg-dl-paper p-4 md:p-5 max-md:bg-transparent max-md:p-0">
       <DlDataList :label="t('hcps.proposals.title')" :columns="columns" :rows="rows" :row-key="row => row.id" :loading="loading" :empty-title="t('hcps.proposals.empty')">
         <template #cell-name="{ row }">
@@ -97,5 +106,7 @@ const columns = [
       </DlDataList>
       <DlPagination v-if="total > perPage" v-model="page" v-model:per-page="perPage" :total="total" />
     </section>
+      </template>
+    </DlTabs>
   </div>
 </template>

@@ -1,0 +1,208 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Professional corrections</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.ws-nav a i { font-style: normal; background: rgba(255,255,255,.14); border-radius: 99px; padding: 1px 7px; font-size: 11.5px; } .ws-nav a.on i { background: rgba(15,31,28,.12); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rec { background: var(--paper); border-radius: 20px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); } .why.amber { background: rgba(180, 83, 9, .08); color: var(--amber); }
+.why svg { flex-shrink: 0; margin-top: 1px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.tabs2 { display: flex; gap: 4px; border-bottom: 1px solid var(--line); } .tabs2 span { padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--muted); } .tabs2 span.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.seg { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; color: #0F1F1C; }
+.muted { color: var(--muted); } .err { font-size: 12px; color: var(--brick); } .input.bad { border-color: var(--brick); }
+.check.on { background: var(--ink); border-color: var(--ink); position: relative; } .check.on::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--signal); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.bulk { background: var(--ink); color: var(--mist); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.bulk .btn.outline { background: transparent; color: var(--mist); border-color: rgba(255,255,255,.3); }
+.filters { display: flex; gap: 8px; align-items: center; } .filters .input { height: 36px; font-size: 13px; border-radius: 10px; }
+.hist { display: flex; gap: 10px; font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); } .hist i { font-style: normal; color: var(--muted); width: 110px; flex-shrink: 0; }
+.dialog { position: absolute; inset: 0; background: rgba(15,31,28,.25); display: flex; align-items: center; justify-content: center; z-index: 6; }
+.area { min-height: 76px; align-items: flex-start; padding-top: 10px; height: auto; }
+.bellrow { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; align-items: flex-start; } .bellrow .t { margin-inline-start: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; font-size: 13.5px; } .kv > i { font-style: normal; color: var(--muted); }
+.btn svg, .chip svg, .kind svg { flex-shrink: 0; }
+
+.diff { width: 100%; border-collapse: collapse; font-size: 13.5px; } .diff th { text-align: start; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.diff td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; } .diff { table-layout: fixed; } .diff th:first-child { width: 170px; } .diff th:nth-child(2) { width: 340px; } .diff td:first-child { color: var(--muted); }
+.old { color: var(--muted); text-decoration: line-through; } .new { font-weight: 600; color: var(--ink); background: var(--signal-soft); border-radius: 6px; padding: 1px 6px; }
+.stale { color: var(--amber); font-size: 12px; display: flex; gap: 6px; align-items: center; margin-top: 3px; }
+.card2 { background: var(--paper); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.grp { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding-top: 6px; }
+.changed { border-color: var(--ink) !important; box-shadow: inset 0 0 0 1px var(--ink); }
+.wp { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.seg3 { display: flex; background: var(--line-soft); border-radius: 12px; padding: 4px; gap: 4px; width: fit-content; } .seg3 span { padding: 6px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--body); } .seg3 span.on { background: var(--ink); color: var(--paper); }
+.facts { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; font-size: 13.5px; } .facts > i { font-style: normal; color: var(--muted); }
+</style></head><body>
+<p class="caption"><strong>Amélioration 23 : corriger un professionnel de santé existant, proposition.</strong> Un délégué propose une correction ; quelqu'un qui peut approuver l'accepte ou la refuse. Exemple : Karim Saadi (VM), sa superviseure Nadia Amrani, Dr Lina Kaci (cardiologue) qui a déménagé de Kouba à Hydra. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Décidé le 25 nov.</b> : on peut corriger l'identité, le contact, l'adresse, le point GPS et les lieux d'exercice (jamais le type, les codes de référence, « vérifié », la remise négociée) ; une demande ne garde que les champs changés, avec leur ancienne valeur, et se décide en bloc ; propose qui a <code>hcp-requests.create</code>, décide qui a <code>hcp-requests.approve</code> ; motif obligatoire dans une liste de cinq, plus une note facultative ; « cabinet fermé », « retraite » et « décès » proposent de rendre le professionnel inactif ; si la fiche a changé entre-temps, on prévient puis on écrit les valeurs du délégué ; une correction en attente par délégué et par professionnel ; la page Demandes a deux onglets ; la correction d'un approbateur s'applique tout de suite ; le point GPS est effacé quand l'adresse change sans nouveau point ; trois lignes de cloche ; une correction à la fois.</li>
+  <li><b>Proposé, à confirmer :</b>
+    <ul>
+      <li><b>d'où part le délégué</b> : un bouton « Proposer une correction » sur la page du professionnel (et dans son panneau de lecture depuis la liste) ;</li>
+      <li>le panneau est <b>en quatre étapes</b>, avec la même barre d'étapes que « Ajouter un professionnel » : Pourquoi (motif, note) · Qui (nom, genre, téléphone, e-mail, fax, à contacter par) · Où (commune, adresse, point GPS) · Exerce à (lieux d'exercice, puis le rappel des changements et « Envoyer ») ; « Suivant » ne bloque pas une étape où rien n'a changé ;</li>
+      <li>le panneau montre <b>tous les champs remplis avec la valeur actuelle</b> ; seuls ceux que le délégué change sont envoyés (ils sont encadrés) ; « Envoyer » reste grisé à la dernière étape tant que rien n'a changé ;</li>
+      <li>lieux d'exercice : le délégué peut <b>ajouter</b> un lieu (établissement, spécialité, date de début), <b>terminer</b> un lieu (date de fin) ou <b>changer la spécialité</b> d'un lieu ; il ne supprime pas un lieu et ne choisit pas le lieu principal ;</li>
+      <li>l'e-mail et le téléphone restent uniques : une valeur déjà prise par un autre professionnel est refusée dès l'envoi, et de nouveau à l'acceptation ;</li>
+      <li>avec « cabinet fermé », « retraite » ou « décès », il n'y a pas d'autre étape : la demande ne propose que « rendre inactif » et s'envoie depuis l'étape « Pourquoi » ;</li>
+      <li>le délégué voit sa correction en attente sur la page du professionnel et peut l'<b>annuler</b> ; les approbateurs y voient « 2 corrections en attente » avec un lien vers l'onglet ;</li>
+      <li>quatre états : en attente, acceptée, refusée, annulée ; pas de « partiellement acceptée » ;</li>
+      <li>à l'acceptation, une ligne dans l'historique du professionnel : « Correction de Karim Saadi acceptée : commune, adresse, téléphone » ;</li>
+      <li>cloche : mêmes destinataires que pour une nouvelle proposition ; « acceptée » ouvre la page du professionnel, « refusée » ouvre « Mes propositions », « envoyée » ouvre l'onglet Corrections ;</li>
+      <li>non prévu : corrections venant d'un formulaire de consentement (amélioration 25), modifier une correction en attente (on annule et on renvoie), corriger un établissement.</li>
+    </ul>
+  </li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  plus: svg('M12 5v14M5 12h14'), minus: svg('M5 12h14'), check: svg('M5 12l5 5L20 7'), x: svg('M18 6L6 18M6 6l12 12'),
+  clock: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3'),
+  userPlus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4-4h4'),
+  userMinus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4c.348 0 .686.045 1.009.128M16 19h6'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  send: svg('M10 14L21 3M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z'),
+  calendar: svg('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12-4v4M8 3v4m-4 4h16', 18),
+  bell: svg('M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1', 20),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const frame = (rail, who, initials, inner, extra = '', h = 680) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center'>${rail}</span></nav>
+<div class='main' style='min-width:0'><div class='topbar'><span class='iconbtn'>⇥</span><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span class='hint' style='margin-inline-start:auto;display:flex;align-items:center;gap:10px'>${I.bell}${who}</span><span class='avatar'>${initials}</span></div>
+<div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'>${inner}</div></div>${extra}</div>`
+// The real DlRecordPanel: a 440 px rounded card in the page's row, beside the list, under the top bar.
+const sheet = (title, hint, body, foot) => `<aside style='width:440px;flex-shrink:0;align-self:flex-start;background:var(--paper);border-radius:24px;overflow:hidden;display:flex;flex-direction:column'><header style='display:flex;gap:12px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line-soft)'><div style='flex:1;min-width:0'><h2 class='display' style='font-size:22px;line-height:1.15;margin:0'>${title}</h2><div class='hint' style='margin-top:4px'>${hint}</div></div><span class='iconbtn'>${I.x}</span></header><div style='padding:20px 24px;display:flex;flex-direction:column;gap:16px;font-size:14px'>${body}</div><footer style='display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--line-soft)'>${foot}</footer></aside>`
+const dialog = (title, body, foot, w = 480) => `<div class='dialog'><div class='rec' style='width:${w}px'><strong style='font-size:17px'>${title}</strong>${body}<div style='display:flex;gap:8px'>${foot}</div></div></div>`
+
+I.pencil = svg('M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zM13.5 6.5l4 4')
+I.pin = svg('M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0')
+I.steth = svg('M6 4H5a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0V6a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0', 18)
+I.arrow = svg('M5 12h14M13 18l6-6M13 6l6 6', 14)
+I.off = svg('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M5.7 5.7l12.6 12.6')
+const KARIM = ['Karim Saadi · VM', 'KS'], NADIA = ['Nadia Amrani · superviseure', 'NA']
+const chk = (on = false) => `<span class='check ${on ? 'on' : ''}'></span>`
+const ST = { wait: `<span class='chip warn'>${I.clock} En attente</span>`, ok: `<span class='chip ok'>${I.check} Acceptée</span>`, no: `<span class='chip' style='background:rgba(192,54,44,.1);color:var(--brick)'>${I.x} Refusée</span>`, off: `<span class='chip'>Annulée</span>` }
+const f = (lbl, val, cls = '') => `<label class='field'><span>${lbl}</span><div class='input ${cls}'>${val}</div></label>`
+const crumbs = last => `<div class='crumbs'>Professionnels › Professionnels de santé › ${last}</div>`
+
+// 1. The professional's page, as a rep
+const kaciHead = (btn = true, note = '') => `${crumbs('Dr Lina Kaci')}
+<div style='display:flex;align-items:center;gap:14px'><span class='avatar' style='width:52px;height:52px;font-size:17px;background:var(--line-soft);color:var(--ink)'>LK</span>
+<div style='flex:1'><h1 class='title display' style='font-size:28px;margin:0'>Dr Lina Kaci</h1><div class='hint'>Médecin · Cardiologie · CHU Mustapha · <span class='chip ok' style='padding:2px 8px'>Actif</span></div></div>
+${btn ? `<span class='btn outline'>${I.pencil} Proposer une correction</span>` : ''}</div>${note}
+<div class='tabs2'><span class='on'>Aperçu</span><span>Lieux d'exercice · 1</span><span>Cycles · 2</span><span>Consentements</span></div>`
+const kaciCards = `<div style='display:grid;grid-template-columns:1fr 1fr;gap:14px'>
+<div class='card2'><strong>Identité</strong><div class='facts'><i>Type</i><span>Médecin</span><i>Nom</i><span>Dr Lina Kaci</span><i>Genre</i><span>Femme</span></div></div>
+<div class='card2'><strong>Contact</strong><div class='facts'><i>Téléphone</i><span>0555 11 22 33</span><i>E-mail</i><span>l.kaci@example.dz</span><i>À contacter par</i><span>Téléphone</span></div></div>
+<div class='card2'><strong>Lieu</strong><div class='facts'><i>Commune</i><span>Kouba · Alger</span><i>Adresse</i><span>12 rue des Frères Aïssou</span><i>Point GPS</i><span>36.7281, 3.0872</span></div></div>
+<div class='card2'><strong>Lieux d'exercice</strong><div class='facts'><i>Principal</i><span>CHU Mustapha · Cardiologie · depuis janv. 2024</span></div></div></div>`
+const page1 = `<div class='col'>${kaciHead()}${kaciCards}</div>`
+
+// 2. The correction panel, in steps like « Ajouter un professionnel » (DlSteps): Pourquoi · Qui · Où · Exerce à
+const STEPS = ['Pourquoi', 'Qui', 'Où', 'Exerce à']
+const steps = (current, only = false) => `<ol style='display:flex;gap:6px;list-style:none;margin:0;padding:0'>${STEPS.map((name, n) => `<li style='flex:1;display:flex;flex-direction:column;gap:6px;font-size:11.5px;font-weight:600;color:${n <= current && !(only && n) ? 'var(--ink)' : 'var(--muted)'};${only && n ? 'opacity:.45' : ''}'><span style='height:4px;border-radius:99px;background:${n < current ? 'var(--ink)' : n === current ? 'var(--signal)' : 'var(--line-soft)'}'></span>${name}</li>`).join('')}</ol>`
+const back = `<span class='btn ghost'>Retour</span>`, next = `<span class='btn dark' style='margin-inline-start:auto'>Suivant</span>`
+const reasons = on => `<div style='display:flex;flex-direction:column;gap:6px'>${['Changement d\'informations', 'Changement d\'adresse', 'Cabinet fermé', 'Retraite', 'Décès'].map(r => `<div class='input ${r === on ? 'changed' : ''}' style='gap:10px'><span style='width:16px;height:16px;border-radius:99px;border:1.5px solid ${r === on ? 'var(--ink)' : '#9FB0AA'};display:inline-flex;align-items:center;justify-content:center'>${r === on ? `<i style='width:8px;height:8px;border-radius:99px;background:var(--ink);display:block'></i>` : ''}</span>${r}</div>`).join('')}</div>`
+const note = text => `<label class='field'><span>Note <span class='muted' style='font-weight:500'>(facultatif)</span></span><div class='input area muted'>${text}</div></label>`
+const stepWhy = sheet('Proposer une correction', 'Dr Lina Kaci', `${steps(0)}
+<label class='field'><span>Motif <span style="color:var(--brick)">*</span></span></label>${reasons('Changement d\'adresse')}
+${note('A ouvert son cabinet à Hydra le 1er novembre')}`,
+  `<span class='btn ghost'>Annuler</span>${next}`)
+const stepWho = sheet('Proposer une correction', 'Dr Lina Kaci', `${steps(1)}
+<div class='hint'>Les champs montrent la valeur actuelle. Changez seulement ce qui est faux.</div>
+${f('Nom', 'Dr Lina Kaci')}${f('Genre', 'Femme <span style="margin-inline-start:auto">▾</span>')}
+${f('Téléphone', '0555 44 55 66', 'changed')}${f('E-mail', 'l.kaci@example.dz')}${f('Fax', '<span class="muted">—</span>')}${f('À contacter par', 'Téléphone <span style="margin-inline-start:auto">▾</span>')}`,
+  `${back}${next}`)
+const stepWhere = sheet('Proposer une correction', 'Dr Lina Kaci', `${steps(2)}
+${f('Commune', 'Hydra · Alger <span style="margin-inline-start:auto">▾</span>', 'changed')}
+${f('Adresse', '4 chemin Doudou Mokhtar', 'changed')}
+<label class='field'><span>Point GPS</span><div class='input muted'>Aucun nouveau point</div><span class='hint'>L'adresse change : l'ancien point sera effacé si vous n'en donnez pas un nouveau.</span></label>`,
+  `${back}${next}`)
+const stepWorks = sheet('Proposer une correction', 'Dr Lina Kaci', `${steps(3)}
+<div class='wp'><div style='display:flex;align-items:center;gap:8px'><strong>CHU Mustapha</strong><span class='chip'>Principal</span><u class='hint' style='margin-inline-start:auto'>Terminer ce lieu</u></div>${f('Spécialité', 'Cardiologie <span style="margin-inline-start:auto">▾</span>')}</div>
+<div class='wp changed'><div style='display:flex;align-items:center;gap:8px'><span class='chip info'>Nouveau</span><strong>Clinique El Azhar</strong><span class='iconbtn' style='margin-inline-start:auto;width:30px;height:30px'>${I.x}</span></div>${f('Spécialité', 'Cardiologie <span style="margin-inline-start:auto">▾</span>')}${f('Depuis le', '1 nov. 2026')}</div>
+<span class='btn sm outline' style='align-self:flex-start'>${I.plus} Ajouter un lieu d'exercice</span>
+<div class='why' style='flex-direction:column;gap:4px'><b style='color:var(--ink)'>Ce que vous proposez · 4 changements</b><span>Téléphone : 0555 11 22 33 → 0555 44 55 66</span><span>Commune : Kouba → Hydra</span><span>Adresse : 12 rue des Frères Aïssou → 4 chemin Doudou Mokhtar</span><span>Lieu d'exercice ajouté : Clinique El Azhar</span></div>`,
+  `${back}<span class='btn primary' style='margin-inline-start:auto'>${I.send} Envoyer la correction</span>`)
+const stepRow = `<div style='display:flex;gap:20px;align-items:flex-start;width:1440px;margin:0 28px 40px'>${stepWho}${stepWhere}${stepWorks}</div>`
+
+// 3. No longer active
+const amraniHead = `${crumbs('Dr Farid Amrani')}<div style='display:flex;align-items:center;gap:14px'><span class='avatar' style='width:52px;height:52px;font-size:17px;background:var(--line-soft);color:var(--ink)'>FA</span>
+<div style='flex:1'><h1 class='title display' style='font-size:28px;margin:0'>Dr Farid Amrani</h1><div class='hint'>Médecin · Médecine générale · Rouiba · <span class='chip ok' style='padding:2px 8px'>Actif</span></div></div><span class='btn outline'>${I.pencil} Proposer une correction</span></div>
+<div class='tabs2'><span class='on'>Aperçu</span><span>Lieux d'exercice · 1</span><span>Cycles · 3</span><span>Consentements</span></div><div class='card2'><div class='hint'>… les cartes de la page (inchangées)</div></div>`
+const retirePanel = sheet('Proposer une correction', 'Dr Farid Amrani', `${steps(0, true)}
+<label class='field'><span>Motif <span style="color:var(--brick)">*</span></span></label>${reasons('Retraite')}
+<div class='why amber'>${I.off}<span>Avec ce motif, la correction propose de <b>rendre le professionnel inactif</b> : il n'y a pas d'autre étape. Il sort des listes de choix et des nouveaux cycles ; son historique reste, et il reste dans les cycles où il est déjà (3).</span></div>
+${note('Cabinet repris par Dr Meziane depuis octobre')}`,
+  `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>${I.send} Envoyer la correction</span>`)
+
+// 4. Waiting note on the page + my proposals
+const waitingNote = `<div class='why amber' style='align-items:center'>${I.clock}<span style='flex:1'><b>Votre correction est en attente</b> · envoyée aujourd'hui 09:12 · téléphone, commune, adresse, 1 lieu d'exercice ajouté</span><span class='btn sm outline'>Annuler</span></div>`
+const MINE = [
+  ['Correction', 'Dr Lina Kaci', 'Téléphone, commune, adresse, 1 lieu ajouté', 'Changement d\'adresse', 'aujourd\'hui 09:12', ST.wait, '', `<span class='btn sm outline'>Annuler</span>`],
+  ['Correction', 'Dr Farid Amrani', 'Rendre inactif', 'Retraite', 'hier 16:30', ST.ok, 'Nadia Amrani · hier 18:02', ''],
+  ['Nouveau', 'Dr Kamel Benali', 'Médecin · Cardiologie · Rouiba', '', '21 nov.', ST.ok, 'Leïla Hamdi · 22 nov.', ''],
+  ['Correction', 'Pharmacie El Amel', 'E-mail', 'Changement d\'informations', '18 nov.', ST.no, 'Nadia Amrani · 19 nov. · « adresse e-mail déjà utilisée par la Pharmacie Ibn Sina »', ''],
+  ['Correction', 'Dr Nora Saidi', 'Nom', 'Changement d\'informations', '12 nov.', ST.off, 'Annulée par vous · 12 nov.', ''],
+]
+const mine = `<div class='col'>${crumbs('Mes propositions')}<h1 class='title display' style='font-size:28px;margin:0'>Mes propositions</h1>
+<div class='filters'><div class='seg3'><span class='on'>Tout · 5</span><span>Nouveaux · 1</span><span>Corrections · 4</span></div><div class='input'>Tous les états ▾</div></div>
+<div class='rec'><table class='table'><thead><tr><th>Proposition</th><th>Professionnel de santé</th><th>Ce qui change</th><th>Motif</th><th>Envoyée</th><th>État</th><th></th></tr></thead><tbody>
+${MINE.map(([k, n, what, why, at, st, sub, act]) => `<tr><td><span class='kind'>${k === 'Nouveau' ? I.userPlus : I.pencil} ${k}</span></td><td><strong>${n}</strong></td><td class='hint'>${what}</td><td class='hint'>${why}</td><td class='hint'>${at}</td><td>${st}${sub ? `<div class='hint' style='margin-top:4px;max-width:340px'>${sub}</div>` : ''}</td><td style='text-align:end'>${act}</td></tr>`).join('')}
+</tbody></table></div></div>`
+
+// 5–7. The approver's tab
+const reqHead = (state = 'En attente · 5') => `<div class='col'>${crumbs('Demandes')}<div style='display:flex;align-items:flex-end;gap:12px'><h1 class='title display' style='font-size:28px;margin:0'>Demandes</h1><span class='hint' style='margin-inline-start:auto'>Les propositions des personnes qui ne peuvent pas modifier les fiches elles-mêmes.</span></div>
+<div class='tabs2'><span>Nouveaux · 3</span><span class='on'>Corrections · 5</span></div>
+<div class='filters'><div class='seg3'>${['En attente · 5', 'Refusées · 2', 'Acceptées · 41'].map(s => `<span class='${s === state ? 'on' : ''}'>${s}</span>`).join('')}</div><div class='input'>Proposée par ▾</div><div class='input'>Motif ▾</div></div>`
+const row = (lbl, old, neu, stale = '') => `<tr><td>${lbl}</td><td><span class='old'>${old}</span></td><td><span class='new'>${neu}</span>${stale ? `<div class='stale'>${I.alert}${stale}</div>` : ''}</td></tr>`
+const diff = rows => `<table class='diff'><thead><tr><th>Champ</th><th>Avant</th><th>Proposé</th></tr></thead><tbody>${rows}</tbody></table>`
+const cardHead = (init, name, sub, by, reason) => `<div style='display:flex;gap:12px;align-items:flex-start'><span class='avatar' style='background:var(--line-soft);color:var(--ink)'>${init}</span><div style='flex:1'><strong style='font-size:15px'>${name}</strong><div class='hint'>${sub}</div></div><span class='chip'>${reason}</span><span class='hint'>${by}</span></div>`
+const kaciCard = (extra, stale = false) => `<section class='card2'>${cardHead('LK', 'Dr Lina Kaci', 'Médecin · Cardiologie · CHU Mustapha', 'Karim Saadi · aujourd\'hui 09:12', 'Changement d\'adresse')}
+${diff(row('Téléphone', '0555 11 22 33', '0555 44 55 66', stale ? 'Modifié depuis la demande : la fiche a maintenant 0555 99 00 11 (Leïla Hamdi, hier). Accepter écrit 0555 44 55 66.' : '')
+  + row('Commune', 'Kouba · Alger', 'Hydra · Alger') + row('Adresse', '12 rue des Frères Aïssou', '4 chemin Doudou Mokhtar')
+  + row('Point GPS', '36.7281, 3.0872', 'Effacé (l\'adresse change)') + `<tr><td>Lieu d'exercice</td><td class='hint'>—</td><td><span class='new'>+ Clinique El Azhar · Cardiologie · depuis le 1 nov. 2026</span></td></tr>`)}
+<div class='hint'>Note : « A ouvert son cabinet à Hydra le 1er novembre »</div>${extra}</section>`
+const actions = `<div style='display:flex;gap:8px;justify-content:flex-end'><span class='btn sm ghost'>Ouvrir la fiche ↗</span><span class='btn sm outline' style='color:var(--brick)'>Refuser…</span><span class='btn sm primary'>${I.check} Accepter</span></div>`
+const amraniCard = `<section class='card2'>${cardHead('FA', 'Dr Farid Amrani', 'Médecin · Médecine générale · Rouiba', 'Karim Saadi · hier 16:30', 'Retraite')}
+${diff(row('État', 'Actif', 'Inactif'))}<div class='why amber'>${I.off}<span>Dr Amrani est dans 3 cycles en cours ; il y reste. Accepter le sort des listes de choix et des prochains cycles.</span></div>
+<div class='hint'>Note : « Cabinet repris par Dr Meziane depuis octobre »</div>${actions}</section>`
+const list5 = `${reqHead()}${kaciCard(actions)}${amraniCard}<div class='hint'>… 3 autres</div></div>`
+const list6 = `${reqHead()}${kaciCard(actions, true)}</div>`
+const refuseForm = `<div style='border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px'><label class='field'><span>Motif du refus, envoyé à Karim Saadi <span style='color:var(--brick)'>*</span></span><div class='input area bad'></div><span class='err'>Ce champ est obligatoire.</span></label><div style='display:flex;gap:8px;justify-content:flex-end'><span class='btn sm outline'>Annuler</span><span class='btn sm dark' style='background:var(--brick);color:#fff'>Refuser</span></div></div>`
+const list7 = `${reqHead()}${kaciCard(refuseForm)}</div>`
+const accepted = `${reqHead('Acceptées · 41')}<section class='card2'>${cardHead('LK', 'Dr Lina Kaci', 'Médecin · Cardiologie · CHU Mustapha, Clinique El Azhar', 'Karim Saadi · aujourd\'hui 09:12', 'Changement d\'adresse')}
+${diff(row('Téléphone', '0555 11 22 33', '0555 44 55 66') + row('Commune', 'Kouba · Alger', 'Hydra · Alger') + row('Adresse', '12 rue des Frères Aïssou', '4 chemin Doudou Mokhtar'))}
+<div class='hint'>… 2 autres changements · <b style='color:var(--ink)'>Acceptée par Nadia Amrani · aujourd'hui 10:40</b></div></section>
+<div class='rec'><strong>Dans l'historique de Dr Kaci</strong><div class='hist'><i>25 nov. 10:40</i><span><strong>Nadia Amrani</strong> · Correction de Karim Saadi acceptée : téléphone, commune, adresse, point GPS, 1 lieu d'exercice ajouté</span></div></div></div>`
+
+// 8. The bell
+const bellRow = (text, t) => `<div class='bellrow'><span style='color:var(--body)'>${I.steth}</span><span>${text}</span><span class='t'>${t}</span></div>`
+const bells = `<div style='display:grid;grid-template-columns:1fr 1fr;gap:20px;width:1440px;margin:0 28px 40px'>
+<div class='rec'><strong>Cloche de Nadia (responsable de Karim)</strong>
+${bellRow('<b>Karim Saadi</b> propose une correction pour Dr Lina Kaci', 'il y a 20 min')}
+${bellRow('<b>Karim Saadi</b> propose une correction pour Dr Farid Amrani', 'hier 16:30')}</div>
+<div class='rec'><strong>Cloche de Karim (délégué)</strong>
+${bellRow('<b>Nadia Amrani</b> a accepté votre correction pour Dr Farid Amrani', 'hier 18:02')}
+${bellRow('<b>Nadia Amrani</b> a refusé votre correction pour Pharmacie El Amel : « adresse e-mail déjà utilisée par la Pharmacie Ibn Sina »', '19 nov.')}</div></div>`
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>La page d'un professionnel, vue par un délégué.</strong> Il ne peut pas modifier les cartes ; il a un bouton « Proposer une correction ».`) + frame('Professionnels', ...KARIM, page1, '', 560),
+  label(2, `<strong>Le panneau de correction, en étapes</strong> comme « Ajouter un professionnel » : <strong>Pourquoi · Qui · Où · Exerce à</strong>. Étape 1 : le motif (obligatoire) et une note.`) + frame('Professionnels', ...KARIM, page1 + stepWhy, '', 700)
+  + `<div class='step-label' style='margin-top:-18px'><span>Étapes 2, 3 et 4 : les champs sont remplis avec la valeur actuelle ; ceux qu'il change sont encadrés et seront les seuls envoyés. La dernière étape rappelle ce qui est proposé avant l'envoi.</span></div>` + stepRow,
+  label(3, `<strong>« Cabinet fermé », « Retraite », « Décès ».</strong> Avec un de ces trois motifs, la correction ne propose qu'une chose, rendre le professionnel inactif : elle s'envoie dès la première étape.`) + frame('Professionnels', ...KARIM, `<div class='col'>${amraniHead}</div>` + retirePanel, '', 760),
+  label(4, `<strong>Après l'envoi.</strong> La page du professionnel dit qu'une correction attend (le délégué peut l'annuler) ; « Mes propositions » liste les nouveaux professionnels et les corrections, avec leur état.`) + frame('Professionnels', ...KARIM, `<div class='col'>${kaciHead(false, waitingNote)}${kaciCards}</div>`, '', 600) + frame('Professionnels', ...KARIM, mine, '', 620),
+  label(5, `<strong>L'approbateur : Professionnels › Demandes, onglet « Corrections ».</strong> Une carte par correction, avec avant et proposé pour chaque champ changé ; accepter ou refuser en bloc, une à la fois.`) + frame('Professionnels', ...NADIA, list5, '', 900),
+  label(6, `<strong>La fiche a changé entre-temps.</strong> Le champ concerné le dit, avec la valeur actuelle ; accepter écrit quand même la valeur du délégué, et seulement les champs de la demande.`) + frame('Professionnels', ...NADIA, list6, '', 640),
+  label(7, `<strong>Refuser</strong> demande un motif, envoyé au délégué (comme pour un nouveau professionnel). <strong>Acceptée</strong> : la carte passe dans « Acceptées » et une ligne s'ajoute à l'historique du professionnel.`) + frame('Professionnels', ...NADIA, list7, '', 720) + frame('Professionnels', ...NADIA, accepted, '', 560),
+  label(8, `<strong>La cloche</strong> : trois événements dans le groupe « Professionnels ».`) + bells,
+].join('')
+</script></body></html>

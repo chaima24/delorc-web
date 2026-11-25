@@ -13,6 +13,9 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import HcpBadges from './HcpBadges.vue'
+import { cancelHcpCorrection } from '@/api/tenant/hcpCorrections'
+import HcpCorrectionPanel from './corrections/HcpCorrectionPanel.vue'
+import { useCorrectionText } from './corrections/correctionDisplay'
 import { avatarName, useHcpText } from './hcpForm'
 import { useHcpFigures } from './useHcpFigures'
 import HcpConsentsTab from './tabs/HcpConsentsTab.vue'
@@ -50,6 +53,23 @@ watch(() => props.id, () => {
 }, { immediate: true })
 
 const figures = useHcpFigures(hcp)
+
+// Corrections (docs/api/hcp-corrections.md): propose one, see or cancel one's waiting one, and for approvers how many wait.
+const correcting = ref(false)
+const correctionText = useCorrectionText()
+const myCorrection = computed(() => hcp.value?.corrections?.mine ?? null)
+const myChanges = computed(() => [...new Set((myCorrection.value?.changes ?? []).map(change => correctionText.label(change.field)))].join(', '))
+async function cancelCorrection() {
+  if (!myCorrection.value) return
+  try {
+    await cancelHcpCorrection(myCorrection.value.id)
+    toast.success(t('hcps.corrections.toast.cancelled'))
+    load()
+  }
+  catch (error) {
+    toast.error(errorMessage(error) ?? t('studio.list.toast.failed'))
+  }
+}
 
 const TABS = [
   { value: 'overview', resource: null },
@@ -155,7 +175,8 @@ async function remove() {
       <DlSkeleton class="h-64 rounded-3xl" />
     </div>
 
-    <template v-else>
+    <div v-else class="flex items-start gap-5">
+    <div class="flex min-w-0 flex-1 flex-col gap-5">
       <section v-if="hcp.status === 'pending' || hcp.status === 'refused'" class="flex flex-col gap-3 rounded-[18px] px-4 py-3 text-sm" :class="hcp.status === 'pending' ? 'bg-dl-pending/10' : 'bg-dl-rejected/10'">
         <div class="flex flex-wrap items-center gap-3">
           <span class="flex-1">
@@ -182,6 +203,16 @@ async function remove() {
         </form>
       </section>
 
+      <section v-if="myCorrection" class="flex flex-wrap items-center gap-3 rounded-[18px] bg-dl-pending/10 px-4 py-3 text-sm">
+        <DlIcon icon="tabler-clock" :size="17" class="text-dl-pending" />
+        <span class="min-w-0 flex-1"><strong class="text-dl-pending">{{ t('hcps.corrections.mineWaiting') }}</strong> · {{ text.date(myCorrection.created_at) }} · {{ myChanges }}</span>
+        <DlButton variant="outline" size="sm" @click="cancelCorrection">{{ t('hcps.corrections.cancel') }}</DlButton>
+      </section>
+      <section v-if="hcp.corrections?.waiting" class="flex flex-wrap items-center gap-3 rounded-[18px] bg-dl-mist px-4 py-3 text-sm">
+        <span class="flex-1">{{ t('hcps.corrections.waitingHere', { n: n(hcp.corrections.waiting) }, hcp.corrections.waiting) }}</span>
+        <DlButton variant="dark" size="sm" :to="{ name: 'tenant-hcp-requests', query: { tab: 'corrections' } }">{{ t('hcps.corrections.see') }}</DlButton>
+      </section>
+
       <header class="flex flex-col gap-5 rounded-3xl bg-dl-paper p-5 md:p-6">
         <div class="flex flex-wrap items-center gap-4 md:gap-5">
           <DlAvatar :name="avatarName(hcp.name)" size="xl" tone="signal" />
@@ -192,6 +223,7 @@ async function remove() {
               <span class="text-xs text-dl-muted">· {{ text.code(hcp) }} · {{ addedLine }}</span>
             </div>
           </div>
+          <DlButton v-if="hcp.can?.correct && !auth.can('hcps.update')" variant="outline" icon="tabler-pencil" class="max-sm:w-full" @click="correcting = true">{{ t('hcps.corrections.propose') }}</DlButton>
           <DlButton v-if="auth.can('hcps.delete')" variant="danger" icon="tabler-trash" class="max-sm:w-full" @click="remove">{{ t('common.actions.delete') }}</DlButton>
         </div>
 
@@ -211,6 +243,8 @@ async function remove() {
         <template #events><HcpEventsTab :hcp="hcp" /></template>
         <template #visits><VisitMiniList :filter="{ 'filter[hcp_id]': hcp.id }" /></template>
       </DlTabs>
-    </template>
+    </div>
+      <HcpCorrectionPanel v-model:open="correcting" :hcp="hcp" @sent="load" />
+    </div>
   </div>
 </template>

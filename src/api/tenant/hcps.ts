@@ -66,6 +66,9 @@ export interface Hcp {
   /** The ones not ended. */
   current_workplaces?: HcpWorkplace[]
   activity?: HcpActivity
+  /** The page (docs/api/hcp-corrections.md): the viewer's waiting correction, how many wait (approvers), whether they may propose one. */
+  corrections?: { mine: import('./hcpCorrections').HcpCorrection | null; waiting: number }
+  can?: { correct: boolean }
   /** Look-alikes only: what matched. */
   match?: ('name' | 'phone' | 'email')[]
   /** Proposals: who approved or refused it, when, and why (refused). */
@@ -235,6 +238,6 @@ export const mergeHcps = (keepId: number, otherId: number, take: HcpMergeField[]
 export const fetchHcpRequests = (params?: ListParams) =>
   client.get<HcpRequestsResponse>('/hcp-requests', { params }).then((response) => response.data)
 /** Proposals waiting (all for approvers, one's own otherwise) and whether the caller can approve. */
-export const fetchHcpRequestCount = () => data<{ waiting: number; approver: boolean }>(client.get('/hcp-requests/count'))
+export const fetchHcpRequestCount = () => data<{ waiting: number; corrections: number; approver: boolean }>(client.get('/hcp-requests/count'))
 export const approveHcpRequest = (id: number) => one(client.post(`/hcp-requests/${id}/approve`))
 export const refuseHcpRequest = (id: number, reason: string) => one(client.post(`/hcp-requests/${id}/refuse`, { reason }))

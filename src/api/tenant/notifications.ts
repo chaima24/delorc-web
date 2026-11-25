@@ -10,6 +10,7 @@ export type NotificationEvent =
   | 'order.transmitted' | 'order.validated' | 'order.cancelled' | 'order.reopened'
   | 'coaching.planned' | 'coaching.moved' | 'coaching.cancelled' | 'coaching.validated' | 'coaching.accepted' | 'coaching.refused'
   | 'hcp_proposal.sent' | 'hcp_proposal.approved' | 'hcp_proposal.refused'
+  | 'hcp_correction.sent' | 'hcp_correction.accepted' | 'hcp_correction.refused'
   | 'event.proposed' | 'event.validated' | 'event.refused' | 'event.participant_added' | 'event.participant_removed' | 'event.moved'
   | 'competitive.sent' | 'competitive.processed'
   | 'campaign_message.ready' | 'campaign_message.approved' | 'campaign_message.returned'
@@ -34,6 +35,7 @@ export type NotificationTarget =
   | { kind: 'order'; id: number }
   | { kind: 'coaching_session'; id: number }
   | { kind: 'hcp_requests' }
+  | { kind: 'hcp_corrections' }
   | { kind: 'hcp'; id: number }
   | { kind: 'my_proposals' }
   | { kind: 'event'; id: number }

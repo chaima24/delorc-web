@@ -14,6 +14,8 @@ const props = defineProps<{
   part: HcpPart
   errors?: Record<string, string>
   full?: boolean
+  /** Hide the type (a correction never changes it). */
+  fixedType?: boolean
 }>()
 const form = defineModel<HcpForm>('form', { required: true })
 const { t } = useI18n()
@@ -56,7 +58,7 @@ const communeOptions = computed(() => lookups.communeOptions(form.value.wilaya_i
 
 <template>
   <div v-if="part === 'identity'" class="flex flex-col gap-3.5">
-    <fieldset class="flex flex-col gap-1.5">
+    <fieldset v-if="!fixedType" class="flex flex-col gap-1.5">
       <legend class="mb-1.5 text-[13px] font-semibold">{{ t('hcps.fields.type') }}</legend>
       <div role="radiogroup" :aria-label="t('hcps.fields.type')" class="flex flex-wrap gap-1.5">
         <button

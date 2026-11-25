@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { HCP_TYPES, approveHcpRequest, fetchHcpRequests, refuseHcpRequest, type Hcp, type HcpRequestState, type HcpRequestsResponse, type HcpType } from '@/api/tenant/hcps'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlButton from '@/components/DlButton.vue'
@@ -15,6 +15,9 @@ import { useAuthStore } from '@/stores/auth'
 import { useOrgTree } from '@/views/tenant/users/hierarchy/useOrgTree'
 import { useUserText } from '@/views/tenant/users/userDisplay'
 import { avatarName, useHcpText } from '../hcpForm'
+import HcpCorrectionsList from '../corrections/HcpCorrectionsList.vue'
+import DlTabs from '@/components/DlTabs.vue'
+import { fetchHcpRequestCount } from '@/api/tenant/hcps'
 
 // Requests (approvers): proposals of new professionals made by people who can't add them directly.
 // Waiting / Refused / Approved; approve, refuse with a reason, or merge into a look-alike.
@@ -26,6 +29,16 @@ const text = useHcpText()
 const userText = useUserText()
 // Who proposed: everyone of the lab (the hierarchy's shared list).
 const { people: users } = useOrgTree()
+
+// Two kinds of requests: new professionals (as before) and corrections of existing ones (docs/api/hcp-corrections.md).
+const kind = ref(useRoute().query.tab === 'corrections' ? 'corrections' : 'new')
+const waitingCorrections = ref(0)
+const countCorrections = () => fetchHcpRequestCount().then((count) => { waitingCorrections.value = count.corrections }).catch(() => {})
+countCorrections()
+const kinds = computed(() => [
+  { value: 'new', label: `${t('hcps.corrections.tabs.new')} · ${n(meta.value?.counts.waiting ?? 0)}` },
+  { value: 'corrections', label: `${t('hcps.corrections.tabs.corrections')} · ${n(waitingCorrections.value)}` },
+])
 
 const ALL = 'all'
 const filters = reactive({ state: 'waiting' as HcpRequestState, addedBy: ALL as string | number, type: ALL })
@@ -141,6 +154,10 @@ const canMerge = computed(() => auth.can('hcps.merge'))
       <span class="text-xs text-dl-muted">{{ t('hcps.requests.how') }}</span>
     </div>
 
+    <DlTabs v-model="kind" :label="t('hcps.requests.title')" :items="kinds">
+      <template #corrections><HcpCorrectionsList @changed="countCorrections" /></template>
+      <template #new>
+    <div class="flex flex-col gap-5">
     <div class="flex flex-wrap items-center gap-2.5">
       <div role="radiogroup" :aria-label="t('hcps.requests.state')" class="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:rounded-xl md:bg-dl-line-soft md:p-1">
         <button
@@ -218,5 +235,8 @@ const canMerge = computed(() => auth.can('hcps.merge'))
     </section>
 
     <DlPagination v-if="(meta?.total ?? 0) > perPage" v-model="page" v-model:per-page="perPage" :total="meta?.total ?? 0" />
+    </div>
+      </template>
+    </DlTabs>
   </div>
 </template>

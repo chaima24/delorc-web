@@ -40,6 +40,8 @@ export function notificationLink(line: LabNotification): RouteLocationRaw {
       return { name: 'tenant-coaching-session', params: { id: target.id } }
     case 'hcp_requests':
       return { name: 'tenant-hcp-requests' }
+    case 'hcp_corrections':
+      return { name: 'tenant-hcp-requests', query: { tab: 'corrections' } }
     case 'hcp':
       return { name: 'tenant-hcp-detail', params: { id: target.id } }
     case 'my_proposals':
@@ -159,6 +161,12 @@ export function useNotificationText() {
         return t('notifications.event.proposalApproved', { actor, name: v.name })
       case 'hcp_proposal.refused':
         return t('notifications.event.proposalRefused', { actor, name: v.name, reason: v.reason })
+      case 'hcp_correction.sent':
+        return t('notifications.event.correctionSent', { actor, name: v.name })
+      case 'hcp_correction.accepted':
+        return t('notifications.event.correctionAccepted', { actor, name: v.name })
+      case 'hcp_correction.refused':
+        return t('notifications.event.correctionRefused', { actor, name: v.name, reason: v.reason })
       case 'event.proposed':
         return t('notifications.event.eventProposed', { actor, name: v.name, days: eventDays(v.start_at, v.end_at) })
       case 'event.validated':
