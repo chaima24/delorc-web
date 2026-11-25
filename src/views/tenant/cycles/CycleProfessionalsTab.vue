@@ -26,7 +26,7 @@ import { PRO_STATE_TONE, useCycleText } from './cycleDisplay'
 // The cycle's professionals: segment changed in the row (or for many picked rows), visits to do
 // (Frequencies), done, planned and a state (done and planned come with visits). Mockup: docs/design/plan-mockups/Cycles.html (frame 6)
 const props = defineProps<{ cycle: CycleDetail }>()
-const emit = defineEmits<{ changed: []; add: []; check: [] }>()
+const emit = defineEmits<{ changed: []; add: []; check: []; askAdd: []; askRemove: [rows: CycleProfessional[]] }>()
 const { t, n } = useI18n()
 const text = useCycleText()
 const toast = useToast()
@@ -74,7 +74,6 @@ async function load() {
 }
 watch(() => ({ ...filters }), () => { page.value = 1; picked.value = new Set() }, { deep: true })
 watch([() => props.cycle.id, page, perPage, () => ({ ...filters })], load, { immediate: true, deep: true })
-defineExpose({ reload: load })
 
 const kindOptions = computed(() => [
   { value: ALL, label: t('cycles.pros.allKinds') },
@@ -95,6 +94,11 @@ const STATES: CycleProState[] = ['not_seen', 'started', 'reached', 'over', 'no_s
 const stateOptions = computed(() => [{ value: ALL, label: t('cycles.pros.allStates') }, ...STATES.map(state => ({ value: state, label: t(`cycles.pros.state.${state}`) }))])
 
 const editable = computed(() => canUpdate('cycles'))
+// The cycle's own person, who can't change the list: they ask instead (docs/api/cycle-requests.md).
+const asking = computed(() => !editable.value && props.cycle.can.request)
+const tickable = computed(() => editable.value || asking.value)
+watch(page, () => { if (asking.value) picked.value = new Set() })
+defineExpose({ reload: load, clearPicked: () => { picked.value = new Set() } })
 const saving = ref(false)
 async function setSegment(targetIds: number[], value: string | number) {
   saving.value = true
@@ -165,6 +169,9 @@ function stateLabel(row: CycleProfessional) {
       >
         <i class="h-2 w-2 rounded-full bg-dl-pending" />{{ t('cycles.segment.none') }} <b class="text-dl-fg">{{ n(states.no_segment) }}</b>
       </button>
+      <span v-if="asking" class="ms-auto flex gap-2">
+        <DlButton variant="primary" size="sm" icon="tabler-user-plus" @click="emit('askAdd')">{{ t('cycles.requests.askAdd.button') }}</DlButton>
+      </span>
       <span v-if="editable" class="ms-auto flex gap-2">
         <DlButton variant="outline" size="sm" icon="tabler-refresh" @click="emit('check')">{{ t('cycles.check.button') }}</DlButton>
         <DlButton variant="primary" size="sm" icon="tabler-plus" @click="emit('add')">{{ t('cycles.add.button') }}</DlButton>
@@ -178,13 +185,18 @@ function stateLabel(row: CycleProfessional) {
       <DlButton variant="outline" size="sm" icon="tabler-trash" class="ms-auto" @click="remove([...picked])">{{ t('cycles.pros.remove') }}</DlButton>
     </div>
 
+    <div v-if="asking && picked.size" class="flex flex-wrap items-center gap-2.5 rounded-2xl bg-dl-signal-soft px-3.5 py-2.5 text-[13px]">
+      <b>{{ t('cycles.pros.picked', picked.size) }}</b>
+      <DlButton variant="outline" size="sm" icon="tabler-user-minus" class="ms-auto" @click="emit('askRemove', rows.filter(row => picked.has(row.id)))">{{ t('cycles.requests.askRemove.button') }}</DlButton>
+    </div>
+
     <div v-if="loading && !rows.length" class="flex flex-col gap-2"><DlSkeleton v-for="i in 5" :key="i" class="h-12 rounded-xl" /></div>
     <p v-else-if="!rows.length" class="py-8 text-center text-sm text-dl-muted">{{ t('cycles.pros.empty') }}</p>
     <div v-else class="overflow-x-auto" :class="loading && 'opacity-60'">
       <table class="w-full border-collapse text-sm">
         <thead>
           <tr class="text-xs text-dl-muted">
-            <th v-if="editable" class="w-8 border-b border-dl-line px-2 py-2.5"><input type="checkbox" class="h-[18px] w-[18px] accent-dl-ink" :checked="allPicked" :aria-label="t('cycles.create.pickAll')" @change="toggleAll"></th>
+            <th v-if="tickable" class="w-8 border-b border-dl-line px-2 py-2.5"><input v-if="editable" type="checkbox" class="h-[18px] w-[18px] accent-dl-ink" :checked="allPicked" :aria-label="t('cycles.create.pickAll')" @change="toggleAll"></th>
             <th class="border-b border-dl-line px-2 py-2.5 text-start font-semibold">{{ t('cycles.pros.professional') }}</th>
             <th class="border-b border-dl-line px-2 py-2.5 text-start font-semibold max-md:hidden">{{ t('cycles.pros.commune') }}</th>
             <th class="border-b border-dl-line px-2 py-2.5 text-start font-semibold">{{ t('cycles.pros.segment') }}</th>
@@ -196,7 +208,7 @@ function stateLabel(row: CycleProfessional) {
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.id" class="border-b border-dl-line-soft" :class="picked.has(row.id) && 'bg-dl-signal-soft'">
-            <td v-if="editable" class="px-2 py-2"><input type="checkbox" class="h-[18px] w-[18px] accent-dl-ink" :checked="picked.has(row.id)" :aria-label="row.hcp.name" @change="toggle(row.id)"></td>
+            <td v-if="tickable" class="px-2 py-2"><input v-if="editable || !row.request" type="checkbox" class="h-[18px] w-[18px] accent-dl-ink" :checked="picked.has(row.id)" :aria-label="row.hcp.name" @change="toggle(row.id)"></td>
             <td class="px-2 py-2">
               <RouterLink :to="{ name: 'tenant-hcp-detail', params: { id: row.hcp.id } }" class="font-semibold text-dl-fg no-underline hover:underline">{{ row.hcp.name }}</RouterLink>
               <small class="block text-xs text-dl-muted">{{ [text.kind(row.hcp.type), ...row.hcp.specialities].join(' · ') }}</small>
@@ -218,7 +230,10 @@ function stateLabel(row: CycleProfessional) {
             <td class="px-2 py-2 text-end tabular-nums">{{ row.to_do || '—' }}</td>
             <td class="px-2 py-2 text-end tabular-nums">{{ n(row.done) }}</td>
             <td class="px-2 py-2 text-end tabular-nums text-dl-muted max-md:hidden">{{ n(row.planned) }}</td>
-            <td class="px-2 py-2"><DlBadge size="sm" :tone="PRO_STATE_TONE[row.state]">{{ stateLabel(row) }}</DlBadge></td>
+            <td class="px-2 py-2">
+              <DlBadge size="sm" :tone="PRO_STATE_TONE[row.state]">{{ stateLabel(row) }}</DlBadge>
+              <DlBadge v-if="row.request" size="sm" tone="warning" icon="tabler-clock" class="ms-1.5">{{ t(`cycles.requests.asked.${row.request}`) }}</DlBadge>
+            </td>
           </tr>
         </tbody>
       </table>

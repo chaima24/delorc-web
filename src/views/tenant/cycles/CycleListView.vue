@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { fetchCycleBoard, fetchWholeBoard, type CycleBoardMeta, type CycleBoardRow } from '@/api/tenant/cycles'
+import { fetchCycleBoard, fetchCycles, fetchWholeBoard, type CycleBoardMeta, type CycleBoardRow } from '@/api/tenant/cycles'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
@@ -32,6 +32,14 @@ const auth = useAuthStore()
 const canStore = (resource: string) => auth.can(`${resource}.create`)
 const { roles } = useRolesAndTeams()
 const { teams } = useTeamOptions()
+
+// A field person who asks for changes instead of making them (docs/api/cycle-requests.md): the menu link opens their
+// own running cycle. The list stays one click away (the cycle's breadcrumb comes back here with `?month=`).
+if (!route.query.month && auth.can('cycle-requests.create') && !auth.can('cycles.update') && auth.user) {
+  fetchCycles({ 'filter[user_id]': auth.user.id, 'filter[active_on]': today(), per_page: 1 })
+    .then((mine) => { if (mine.data[0]) router.replace({ name: 'tenant-cycle-detail', params: { id: mine.data[0].id } }) })
+    .catch(() => {})
+}
 
 const ALL = 'all'
 const month = ref(typeof route.query.month === 'string' && /^\d{4}-\d{2}$/.test(route.query.month) ? route.query.month : today().slice(0, 7))

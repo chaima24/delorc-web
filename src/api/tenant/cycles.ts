@@ -92,6 +92,9 @@ export interface CycleDetail extends CycleFiguresSummary {
   days: CycleDay[]
   off: { name: string; days: number }[]
   by_segment: { id: number | null; name: string | null; color: string | null; professionals: number; seen: number }[]
+  /** Cycle requests (docs/api/cycle-requests.md): how many the viewer sees for this cycle, and whether they may ask. */
+  requests_count: number
+  can: { request: boolean }
 }
 
 export interface CycleCandidate {
@@ -124,6 +127,8 @@ export interface CycleProfessional {
   done: number
   planned: number
   state: CycleProState
+  /** The cycle's person has a request waiting for this professional. */
+  request: 'add' | 'remove' | null
 }
 
 export interface AvailableProfessional {
@@ -144,7 +149,7 @@ export interface TerritoryCheck {
   left_target_ids: number[]
 }
 
-export type CycleHistoryEvent = 'created' | 'filled' | 'professionals_added' | 'professionals_removed' | 'segment_changed' | 'dates_changed' | 'scenario_applied'
+export type CycleHistoryEvent = 'created' | 'filled' | 'professionals_added' | 'professionals_removed' | 'segment_changed' | 'dates_changed' | 'scenario_applied' | 'request_added' | 'request_removed'
 
 export interface CycleHistoryRow {
   id: number
@@ -159,6 +164,9 @@ export interface CycleHistoryRow {
     /** scenario_applied: the scenario and its survey. */
     scenario?: string
     survey?: string
+    /** request_added / request_removed: who asked, and why (removal). */
+    requester?: string
+    reason?: string
     from?: (string | null)[]
     to?: (string | null)[]
   }

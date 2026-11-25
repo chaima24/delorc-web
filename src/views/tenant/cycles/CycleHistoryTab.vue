@@ -36,6 +36,8 @@ const ICONS: Record<CycleHistoryRow['event'], string> = {
   segment_changed: 'tabler-chart-pie',
   dates_changed: 'tabler-calendar',
   scenario_applied: 'tabler-chart-dots-3',
+  request_added: 'tabler-user-plus',
+  request_removed: 'tabler-user-minus',
 }
 
 function line(row: CycleHistoryRow) {
@@ -52,6 +54,10 @@ function line(row: CycleHistoryRow) {
       return t('cycles.history.segment', { n: n(count), segment: p.segment ?? t('cycles.segment.none') }, count)
     case 'scenario_applied':
       return t('cycles.history.scenario', { n: n(count), scenario: p.scenario ?? '', survey: p.survey ?? '' }, count)
+    case 'request_added':
+      return t('cycles.history.requestAdded', { n: n(count), requester: p.requester ?? '', segment: p.segment ?? t('cycles.segment.none') }, count)
+    case 'request_removed':
+      return [t('cycles.history.requestRemoved', { n: n(count), requester: p.requester ?? '' }, count), p.reason ? `« ${p.reason} »` : ''].filter(Boolean).join(' · ')
     case 'dates_changed': {
       const parts = []
       if (p.to?.[0]) parts.push(t('cycles.history.start', { from: p.from?.[0] ? text.day(p.from[0]) : '—', to: text.day(p.to[0]) }))

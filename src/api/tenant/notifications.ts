@@ -2,7 +2,7 @@ import { client } from '@/api/client'
 
 /** The bell (delorc-api docs/api/notifications.md): a person's own lines, in-app only. */
 
-export type NotificationCategory = 'expenses' | 'visits' | 'activities' | 'orders' | 'coaching' | 'professionals' | 'events' | 'competitive' | 'campaigns' | 'complaints' | 'surveys'
+export type NotificationCategory = 'expenses' | 'visits' | 'activities' | 'orders' | 'coaching' | 'professionals' | 'events' | 'competitive' | 'campaigns' | 'complaints' | 'surveys' | 'cycles'
 export type NotificationEvent =
   | 'expense.approved' | 'expense.refused'
   | 'visit_plan.sent' | 'visit_plan.approved' | 'visit_plan.refused' | 'visit.rejected' | 'visit.planned_by_manager'
@@ -15,11 +15,12 @@ export type NotificationEvent =
   | 'campaign_message.ready' | 'campaign_message.approved' | 'campaign_message.returned'
   | 'complaint.sent' | 'complaint.answered' | 'complaint.resolved' | 'complaint.closed' | 'complaint.message' | 'complaint.reopened'
   | 'survey.added' | 'survey.closed'
+  | 'cycle_request.sent' | 'cycle_request.accepted' | 'cycle_request.refused'
 
 /** The groups in Studio's order (the page's group filter shows them too). */
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   'expenses', 'visits', 'activities', 'orders', 'coaching', 'professionals', 'events', 'competitive', 'campaigns',
-  'complaints', 'surveys',
+  'complaints', 'surveys', 'cycles',
 ]
 
 /** What a click opens. */
@@ -41,6 +42,8 @@ export type NotificationTarget =
   | { kind: 'campaign_message'; id: number; campaign_id: number }
   | { kind: 'complaint'; id: number }
   | { kind: 'my_surveys' }
+  /** Requests on a cycle: the manager gets `user_id` (whose requests), the requester `cycle_id` (their cycle). */
+  | { kind: 'cycle_requests'; user_id?: number; cycle_id?: number | null }
 
 export interface LabNotification {
   id: string

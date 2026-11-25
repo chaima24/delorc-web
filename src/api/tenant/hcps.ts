@@ -99,6 +99,9 @@ export interface HcpWorkplacePayload {
 
 /** Fields sent when adding (all) or saving one section of the page (some). */
 export interface HcpPayload {
+  /** A proposal: also ask to add the professional to one's cycle once approved, with this segment (docs/api/cycle-requests.md). */
+  add_to_cycle?: boolean
+  cycle_segmentation_id?: number | null
   type?: HcpType
   name?: string
   gender?: HcpGender | null

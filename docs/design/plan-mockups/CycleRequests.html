@@ -1,0 +1,223 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cycle requests</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.ws-nav a i { font-style: normal; background: rgba(255,255,255,.14); border-radius: 99px; padding: 1px 7px; font-size: 11.5px; } .ws-nav a.on i { background: rgba(15,31,28,.12); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rec { background: var(--paper); border-radius: 20px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); } .why.amber { background: rgba(180, 83, 9, .08); color: var(--amber); }
+.why svg { flex-shrink: 0; margin-top: 1px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.tabs2 { display: flex; gap: 4px; border-bottom: 1px solid var(--line); } .tabs2 span { padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--muted); } .tabs2 span.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.seg { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; color: #0F1F1C; }
+.muted { color: var(--muted); } .err { font-size: 12px; color: var(--brick); } .input.bad { border-color: var(--brick); }
+.check.on { background: var(--ink); border-color: var(--ink); position: relative; } .check.on::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--signal); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.bulk { background: var(--ink); color: var(--mist); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.bulk .btn.outline { background: transparent; color: var(--mist); border-color: rgba(255,255,255,.3); }
+.filters { display: flex; gap: 8px; align-items: center; } .filters .input { height: 36px; font-size: 13px; border-radius: 10px; }
+.hist { display: flex; gap: 10px; font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); } .hist i { font-style: normal; color: var(--muted); width: 110px; flex-shrink: 0; }
+.dialog { position: absolute; inset: 0; background: rgba(15,31,28,.25); display: flex; align-items: center; justify-content: center; z-index: 6; }
+.area { min-height: 76px; align-items: flex-start; padding-top: 10px; height: auto; }
+.bellrow { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; align-items: flex-start; } .bellrow .t { margin-inline-start: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; font-size: 13.5px; } .kv > i { font-style: normal; color: var(--muted); }
+.btn svg, .chip svg, .kind svg { flex-shrink: 0; }
+</style></head><body>
+<p class="caption"><strong>Amélioration 22 : demandes sur le cycle, proposition.</strong> Un délégué demande d'ajouter ou de retirer un professionnel de santé de son cycle ; un responsable accepte ou refuse. Exemple : Karim Saadi (VM, Cardio Alger, territoire Alger Est), sa superviseure Nadia Amrani, le 25 nov. 2026 ; le cycle de novembre est en cours, celui de décembre déjà créé. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Décidé le 25 nov.</b> : ajout et retrait ; décide toute personne qui a <code>cycles.update</code> et voit le délégué (ses responsables, l'admin), sans nouveau droit ; motif obligatoire pour un retrait, facultatif pour un ajout ; motif obligatoire pour refuser (un seul pour un refus groupé) ; le délégué propose un segment, le responsable peut le changer en acceptant ; écrit dans le cycle en cours <b>et</b> les suivants déjà créés ; un professionnel déjà visité reste dans le cycle en cours et sort à partir du suivant (retenu si le suivant n'existe pas encore) ; ajout limité au territoire du délégué ; demandes et décisions en lot, une demande par professionnel ; 3 lignes de cloche groupées ; case « ajouter à mon cycle » sur une proposition de nouveau professionnel ; les responsables gardent leurs modifications directes ; le délégué annule tant que c'est en attente.</li>
+  <li><b>Proposé, à confirmer :</b>
+    <ul>
+      <li><b>où sont les écrans</b> : pour le délégué, deux boutons et un onglet « Demandes » sur la page de son cycle ; pour le responsable, une page <b>Planifier › Demandes</b> (toutes les demandes de ses délégués) et le même onglet sur le cycle de chacun ;</li>
+      <li>le délégué gagne un nouveau droit <code>cycle-requests.create</code> (VM, VP, KAM), que le lab peut retirer à un rôle ; décider reste <code>cycles.update</code> ;</li>
+      <li>le lien Planifier › Cycles s'ouvre pour le délégué sur <b>son</b> cycle (il n'a qu'à voir le sien pour demander) ; il voit toujours les autres comme aujourd'hui (<code>cycles.show</code>, non changé) ;</li>
+      <li>cinq états : <b>en attente</b>, <b>acceptée</b>, <b>refusée</b>, <b>annulée</b>, et <b>acceptée, à appliquer au prochain cycle</b> (retrait d'un professionnel déjà visité, pas encore de cycle suivant) ;</li>
+      <li>« visité » pour un retrait = une visite faite <b>ou planifiée</b> dans le cycle en cours, la même règle que le retrait direct d'aujourd'hui ;</li>
+      <li>à l'acceptation, ce qui n'a plus de sens est <b>dit, pas bloqué</b> : ajout d'un professionnel déjà dans le cycle = « déjà dans le cycle », retrait d'un professionnel déjà sorti = « déjà retiré » ; la demande est quand même marquée acceptée ;</li>
+      <li>un ajout demandé pour un professionnel qui a <b>quitté le territoire</b> entre-temps reste acceptable, avec une note ambre pour le responsable ;</li>
+      <li>une ligne d'historique par décision sur <b>chaque cycle changé</b> : « Ajouté à la demande de Karim Saadi : Dr Kaci (A) » ;</li>
+      <li>les visites à faire d'un ajout suivent la grille du délégué, comme un ajout fait à la main ; sans segment = 0 visite (« Pas de segment ») ;</li>
+      <li>cloche : « demandes envoyées » va à <b>tous les responsables actuels</b> du délégué et n'est pas répétée tant qu'elle n'est pas lue ; les trois lignes ouvrent la liste des demandes ; trois interrupteurs dans Studio › Notifications, groupe « Cycles » (nouveau) ;</li>
+      <li>non prévu : acceptation automatique, export Excel des demandes (à voir avec l'amélioration 27).</li>
+    </ul>
+  </li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  plus: svg('M12 5v14M5 12h14'), minus: svg('M5 12h14'), check: svg('M5 12l5 5L20 7'), x: svg('M18 6L6 18M6 6l12 12'),
+  clock: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3'),
+  userPlus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4-4h4'),
+  userMinus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4c.348 0 .686.045 1.009.128M16 19h6'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  send: svg('M10 14L21 3M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z'),
+  calendar: svg('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12-4v4M8 3v4m-4 4h16', 18),
+  bell: svg('M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1', 20),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const frame = (rail, who, initials, inner, extra = '', h = 680) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center'>${rail}</span></nav>
+<div class='main' style='min-width:0'><div class='topbar'><span class='iconbtn'>⇥</span><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span class='hint' style='margin-inline-start:auto;display:flex;align-items:center;gap:10px'>${I.bell}${who}</span><span class='avatar'>${initials}</span></div>
+<div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'>${inner}</div></div>${extra}</div>`
+// The real DlRecordPanel: a 440 px rounded card in the page's row, beside the list, under the top bar.
+const sheet = (title, hint, body, foot) => `<aside style='width:440px;flex-shrink:0;align-self:flex-start;background:var(--paper);border-radius:24px;overflow:hidden;display:flex;flex-direction:column'><header style='display:flex;gap:12px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line-soft)'><div style='flex:1;min-width:0'><h2 class='display' style='font-size:22px;line-height:1.15;margin:0'>${title}</h2><div class='hint' style='margin-top:4px'>${hint}</div></div><span class='iconbtn'>${I.x}</span></header><div style='padding:20px 24px;display:flex;flex-direction:column;gap:16px;font-size:14px'>${body}</div><footer style='display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--line-soft)'>${foot}</footer></aside>`
+const dialog = (title, body, foot, w = 480) => `<div class='dialog'><div class='rec' style='width:${w}px'><strong style='font-size:17px'>${title}</strong>${body}<div style='display:flex;gap:8px'>${foot}</div></div></div>`
+const SEG = { A: '#b8f4bf', B: '#80ffff', C: '#c0c0c0', D: '#ffb3b3' }
+const seg = (s, more = '') => s ? `<span class='seg' style='background:${SEG[s]}'>${s}${more}</span>` : `<span class='hint'>Pas de segment</span>`
+const chk = (on = false) => `<span class='check ${on ? 'on' : ''}'></span>`
+const add = `<span class='kind'>${I.userPlus} Ajout</span>`, rem = `<span class='kind'>${I.userMinus} Retrait</span>`
+const ST = { wait: `<span class='chip warn'>${I.clock} En attente</span>`, ok: `<span class='chip ok'>${I.check} Acceptée</span>`, no: `<span class='chip' style='background:rgba(192,54,44,.1);color:var(--brick)'>${I.x} Refusée</span>`, off: `<span class='chip'>Annulée</span>`, next: `<span class='chip info'>${I.calendar.replace(/18/g, '16')} Acceptée · au prochain cycle</span>` }
+const KARIM = ['Karim Saadi · VM', 'KS'], NADIA = ['Nadia Amrani · superviseure', 'NA']
+const nav = (on, n) => `<nav class='ws-nav'>${['Cycles', 'Demandes', 'Objectifs', 'Fréquences', 'Activités'].filter(l => l !== 'Demandes' || on === 'Demandes').map(l => `<a class='${l === on ? 'on' : ''}'>${l}${l === 'Demandes' && n ? `<i>${n}</i>` : ''}</a>`).join('')}</nav>`
+const cycHead = (tab, nReq) => `<div><div class='crumbs'>Planifier › Cycles</div><div style='display:flex;align-items:center;gap:12px'><h1 class='title display' style='font-size:28px'>Karim Saadi · 1 → 30 nov. 2026</h1><span class='chip ok'>En cours</span></div><div class='hint'>VM · Cardio Alger · Alger Est · 218 professionnels · 301 visites à faire</div></div>
+<div class='tabs2'>${[['Professionnels · 218'], ['Visites'], ['Activités'], [`Demandes · ${nReq}`], ['Historique']].map(([t]) => `<span class='${t.startsWith(tab) ? 'on' : ''}'>${t}</span>`).join('')}</div>`
+
+// 1. The rep's cycle
+const PROS = [
+  ['Dr Nora Saidi', 'Cardiologie · Bab Ezzouar', 'A', 3, 2, '', true],
+  ['Dr Yacine Belkacem', 'Cardiologie · Dar El Beïda', 'A', 3, 1, '', false],
+  ['Dr Mourad Bouzid', 'Médecine générale · Rouiba', 'C', 1, 1, '', true],
+  ['Pharmacie El Amel', 'Pharmacie · Bordj El Kiffan', 'B', 2, 0, `<span class='chip warn'>${I.clock} Retrait demandé</span>`, false],
+  ['Dr Imene Cherif', 'Cardiologie · Rouiba', 'B', 2, 0, '', false],
+]
+const proTable = sel => `<table class='table'><thead><tr><th style='width:30px'></th><th>Professionnel de santé</th><th>Segment</th><th class='num'>À faire</th><th class='num'>Faites</th><th></th></tr></thead><tbody>
+${PROS.map(([n, s, g, todo, done, mark, on]) => `<tr class='${sel && on ? 'sel' : ''}'><td>${chk(sel && on)}</td><td><strong>${n}</strong><div class='hint'>${s}</div></td><td>${seg(g)}</td><td class='num'>${todo}</td><td class='num'>${done}</td><td style='text-align:end'>${mark}</td></tr>`).join('')}
+</tbody></table><div class='hint'>… 213 autres</div>`
+const repCycle = (sel = false) => `<div class='col'>${nav('Cycles')}${cycHead('Professionnels', 7)}
+<div class='filters'><div class='input muted' style='width:280px'>Rechercher un professionnel…</div><div class='input'>Tous les segments ▾</div><span style='margin-inline-start:auto;display:flex;gap:8px'><span class='btn sm primary'>${I.userPlus} Demander un ajout</span></span></div>
+${sel ? `<div class='bulk'><strong>2 sélectionnés</strong><span class='btn sm outline' style='margin-inline-start:auto'>${I.userMinus} Demander le retrait</span></div>` : ''}
+<div class='rec'>${proTable(sel)}</div></div>`
+
+// 2. Ask to add
+const AV = [['Dr Lina Kaci', 'Cardiologie · Bab Ezzouar', true, 'A'], ['Dr Samir Touati', 'Cardiologie · Rouiba', true, ''], ['Pharmacie Ibn Sina', 'Pharmacie · Dar El Beïda', true, 'B'], ['Dr Hana Ziani', 'Médecine générale · Reghaïa', false, ''], ['Dr Ali Benali', 'Cardiologie · Reghaïa', false, '']]
+const askAdd = sheet('Demander un ajout', 'À mon cycle · territoire Alger Est · 37 professionnels pas encore dans le cycle', `
+<div class='filters'><div class='input muted' style='flex:1'>Rechercher…</div><div class='input'>Tous les types ▾</div><div class='input'>Spécialité ▾</div></div>
+<table class='table'><thead><tr><th style='width:30px'></th><th>Professionnel de santé</th><th style='width:140px'>Segment proposé</th></tr></thead><tbody>
+${AV.map(([n, s, on, g]) => `<tr class='${on ? 'sel' : ''}'><td>${chk(on)}</td><td><strong>${n}</strong><div class='hint'>${s}</div></td><td>${on ? `<div class='input' style='height:34px;font-size:13px'>${g ? seg(g) : `<span class='muted'>Pas de segment</span>`}<span style='margin-inline-start:auto'>▾</span></div>` : ''}</td></tr>`).join('')}
+</tbody></table><div class='hint'>… 32 autres</div>
+<label class='field'><span>Motif <span class='muted' style='font-weight:500'>(facultatif)</span></span><div class='input area muted'>Nouveaux cardiologues du CHU de Bab Ezzouar</div></label>
+<div class='why'>${I.info}<span>Votre responsable accepte ou refuse chaque demande. Une fois acceptée, le professionnel entre dans votre cycle de novembre et dans celui de décembre.</span></div>`,
+  `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>${I.send} Envoyer 3 demandes</span>`)
+
+// 3. Ask to remove
+const askRem = dialog('Demander le retrait de 2 professionnels', `
+<div><strong>Dr Nora Saidi</strong> <span class='hint'>· 2 visites ce mois-ci</span><br><strong>Dr Mourad Bouzid</strong> <span class='hint'>· 1 visite ce mois-ci</span></div>
+<label class='field'><span>Motif <span style='color:var(--brick)'>*</span></span><div class='input area'>Ont quitté la région (cabinet fermé)</div></label>
+<div class='why amber'>${I.alert}<span>Déjà visités en novembre : s'ils sont retirés, ils restent dans le cycle de novembre et sortent à partir de décembre.</span></div>`,
+  `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>${I.send} Envoyer 2 demandes</span>`, 520)
+
+// 4. The rep's requests
+const MINE = [
+  [add, 'Dr Lina Kaci', 'Cardiologie · Bab Ezzouar', seg('A'), 'Nouveaux cardiologues du CHU…', 'aujourd\'hui 09:12', ST.wait, `<span class='btn sm outline'>Annuler</span>`, ''],
+  [add, 'Dr Samir Touati', 'Cardiologie · Rouiba', seg(''), 'Nouveaux cardiologues du CHU…', 'aujourd\'hui 09:12', ST.wait, `<span class='btn sm outline'>Annuler</span>`, ''],
+  [rem, 'Pharmacie El Amel', 'Pharmacie · Bordj El Kiffan', '', 'Fermée définitivement', 'hier 17:40', ST.wait, `<span class='btn sm outline'>Annuler</span>`, ''],
+  [rem, 'Dr Farid Meziane', 'Cardiologie · Rouiba', '', 'A quitté la région', '18 nov.', ST.next, '', 'Nadia Amrani · 19 nov. · 1 visite en novembre : reste dans ce cycle, sort à partir du prochain'],
+  [add, 'Dr Amel Rahal', 'Cardiologie · Reghaïa', `${seg('A')} <span class='muted'>→</span> ${seg('B')}`, '', '14 nov.', ST.ok, '', 'Nadia Amrani · 14 nov. · segment changé en B · ajoutée à novembre et décembre'],
+  [add, 'Dr Sofiane Haddad', 'Médecine générale · Rouiba', seg('C'), '', '12 nov.', ST.no, '', 'Nadia Amrani · 13 nov. · « déjà suivi par Yacine Boudiaf »'],
+  [add, 'Pharmacie Ibn Sina', 'Pharmacie · Dar El Beïda', seg('B'), '', '10 nov.', ST.off, '', 'Annulée par vous · 10 nov.'],
+]
+const reqRows = rows => rows.map(([k, n, s, g, why, at, st, act, sub]) => `<tr><td>${k}</td><td><strong>${n}</strong><div class='hint'>${s}</div></td><td>${g}</td><td class='hint' style='max-width:230px'>${why}</td><td class='hint'>${at}</td><td>${st}${sub ? `<div class='hint' style='margin-top:4px;max-width:330px'>${sub}</div>` : ''}</td><td style='text-align:end'>${act}</td></tr>`).join('')
+const repReqs = `<div class='col'>${nav('Cycles')}${cycHead('Demandes', 7)}
+<div class='filters'><div class='input'>Tous les états ▾</div><div class='input'>Ajouts et retraits ▾</div><span class='hint' style='margin-inline-start:auto'>3 en attente</span></div>
+<div class='rec'><table class='table'><thead><tr><th>Demande</th><th>Professionnel de santé</th><th>Segment</th><th>Motif</th><th>Envoyée</th><th>État</th><th></th></tr></thead><tbody>${reqRows(MINE)}</tbody></table></div></div>`
+
+// 5. The manager's list
+const WAIT = [
+  ['Karim Saadi', add, 'Dr Lina Kaci', 'Cardiologie · Bab Ezzouar', seg('A'), 'Nouveaux cardiologues du CHU de Bab Ezzouar', 'il y a 20 min', true, ''],
+  ['Karim Saadi', add, 'Dr Samir Touati', 'Cardiologie · Rouiba', seg(''), 'Nouveaux cardiologues du CHU de Bab Ezzouar', 'il y a 20 min', true, ''],
+  ['Karim Saadi', add, 'Pharmacie Ibn Sina', 'Pharmacie · Dar El Beïda', seg('B'), '', 'il y a 20 min', true, ''],
+  ['Karim Saadi', rem, 'Pharmacie El Amel', 'Pharmacie · Bordj El Kiffan', '', 'Fermée définitivement', 'hier 17:40', false, ''],
+  ['Karim Saadi', rem, 'Dr Nora Saidi', 'Cardiologie · Bab Ezzouar', seg('A'), 'Ont quitté la région (cabinet fermé)', 'hier 17:38', false, '2 visites en novembre'],
+  ['Sara Ouali', add, 'Dr Hakim Lounis', 'Cardiologie · Chéraga', seg('B'), '', '23 nov.', false, ''],
+  ['Sara Ouali', add, 'Dr Rym Aït Ali', 'Médecine générale · Zéralda', seg('C'), 'Demande du médecin', '23 nov.', false, 'A quitté le territoire de Sara depuis la demande'],
+]
+const mgrList = (sel = true) => `<div class='col'>${nav('Demandes', 14)}
+<div><div class='crumbs'>Planifier › Demandes</div><h1 class='title display' style='font-size:28px'>Demandes sur les cycles</h1><div class='hint'>Les délégués demandent d'ajouter ou de retirer un professionnel de santé de leur cycle.</div></div>
+<div class='tabs2'><span class='on'>En attente · 14</span><span>Historique</span></div>
+<div class='filters'><div class='input muted' style='width:260px'>Rechercher un professionnel…</div><div class='input'>Tous les délégués ▾</div><div class='input'>Ajouts et retraits ▾</div></div>
+${sel ? `<div class='bulk'><strong>3 sélectionnées</strong><span class='hint' style='color:var(--on-ink-muted)'>Karim Saadi · 3 ajouts</span><span class='btn sm outline' style='margin-inline-start:auto'>${I.x} Refuser</span><span class='btn sm primary'>${I.check} Accepter</span></div>` : ''}
+<div class='rec'><table class='table'><thead><tr><th style='width:30px'>${chk()}</th><th>Délégué</th><th>Demande</th><th>Professionnel de santé</th><th>Segment proposé</th><th>Motif</th><th>Envoyée</th><th></th></tr></thead><tbody>
+${WAIT.map(([u, k, n, s, g, why, at, on, note]) => `<tr class='${sel && on ? 'sel' : ''}'><td>${chk(sel && on)}</td><td>${u}</td><td>${k}</td><td><strong>${n}</strong><div class='hint'>${s}</div>${note ? `<div class='hint' style='color:var(--amber)'>${note}</div>` : ''}</td><td>${g}</td><td class='hint' style='max-width:240px'>${why}</td><td class='hint'>${at}</td><td style='text-align:end;white-space:nowrap'><span class='iconbtn'>${I.x}</span> <span class='iconbtn'>${I.check}</span></td></tr>`).join('')}
+</tbody></table><div class='hint'>… 7 autres</div></div></div>`
+
+// 6. Accept one (side panel), refuse (dialog)
+const acceptOne = sheet('Demande d\'ajout', 'Karim Saadi · envoyée il y a 20 min', `
+<div class='kv'><i>Professionnel</i><span><strong>Dr Lina Kaci</strong><div class='hint'>Cardiologie · CHU de Bab Ezzouar · dans le territoire Alger Est</div></span>
+<i>Motif</i><span>Nouveaux cardiologues du CHU de Bab Ezzouar</span>
+<i>Cycles</i><span>1 → 30 nov. 2026 (en cours) et 1 → 31 déc. 2026</span></div>
+<label class='field'><span>Segment</span><div class='input'>${seg('B')}<span class='hint'>proposé par Karim : A</span><span style='margin-inline-start:auto'>▾</span></div><span class='hint'>2 visites à faire par cycle, d'après la grille de Karim (Cardiologie · B).</span></label>
+<div class='why'>${I.info}<span>Karim a déjà visité Dr Kaci 1 fois en novembre, « hors cycle ». La visite comptera dans son cycle.</span></div>`,
+  `<span class='btn outline'>${I.x} Refuser</span><span class='btn primary' style='margin-inline-start:auto'>${I.check} Accepter</span>`, 520)
+const refuse = dialog('Refuser 2 demandes', `
+<div class='hint'>Sara Ouali · 2 ajouts : Dr Hakim Lounis, Dr Rym Aït Ali</div>
+<label class='field'><span>Motif du refus <span style='color:var(--brick)'>*</span></span><div class='input area bad'></div><span class='err'>Ce champ est obligatoire.</span></label>
+<div class='hint'>Le motif est envoyé à Sara avec la décision.</div>`,
+  `<span class='btn ghost'>Annuler</span><span class='btn dark' style='margin-inline-start:auto'>Refuser</span>`)
+const accepted = dialog('4 demandes acceptées', `
+<div>Karim Saadi : <strong>3 professionnels ajoutés</strong> à novembre et décembre · <strong>1 retrait</strong> à partir de décembre.</div>
+<div class='why amber'>${I.alert}<span>Dr Nora Saidi reste dans le cycle de novembre (2 visites) ; elle sort à partir de décembre.</span></div>`,
+  `<span class='btn primary' style='margin-inline-start:auto'>Fermer</span>`, 460)
+
+// 7. History
+const HIST = [
+  ['Karim Saadi', rem, 'Dr Farid Meziane', '', 'A quitté la région', ST.next, 'Nadia Amrani · 19 nov. 10:02', 'Sort au prochain cycle de Karim (1 visite en novembre)'],
+  ['Karim Saadi', add, 'Dr Amel Rahal', `${seg('A')} <span class='muted'>→</span> ${seg('B')}`, '', ST.ok, 'Nadia Amrani · 14 nov. 08:51', 'Novembre et décembre'],
+  ['Karim Saadi', add, 'Dr Sofiane Haddad', seg('C'), '', ST.no, 'Nadia Amrani · 13 nov. 18:20', '« déjà suivi par Yacine Boudiaf »'],
+  ['Sara Ouali', add, 'Dr Malik Ferhat', seg('B'), '', ST.ok, 'Riad Mansouri · 12 nov. 09:30', 'Déjà dans le cycle : rien à changer'],
+  ['Karim Saadi', add, 'Pharmacie Ibn Sina', seg('B'), '', ST.off, 'Karim Saadi · 10 nov. 11:14', ''],
+]
+const mgrHist = `<div class='col'>${nav('Demandes', 14)}
+<div><div class='crumbs'>Planifier › Demandes</div><h1 class='title display' style='font-size:28px'>Demandes sur les cycles</h1></div>
+<div class='tabs2'><span>En attente · 14</span><span class='on'>Historique</span></div>
+<div class='filters'><div class='input muted' style='width:260px'>Rechercher un professionnel…</div><div class='input'>Tous les délégués ▾</div><div class='input'>Ajouts et retraits ▾</div><div class='input'>Tous les états ▾</div><div class='input'>Décidée par ▾</div><div class='input'>Novembre 2026 ▾</div></div>
+<div class='rec'><table class='table'><thead><tr><th>Délégué</th><th>Demande</th><th>Professionnel de santé</th><th>Segment</th><th>Motif</th><th>État</th><th>Décision</th></tr></thead><tbody>
+${HIST.map(([u, k, n, g, why, st, by, sub]) => `<tr><td>${u}</td><td>${k}</td><td><strong>${n}</strong></td><td>${g}</td><td class='hint'>${why}</td><td>${st}</td><td>${by}${sub ? `<div class='hint'>${sub}</div>` : ''}</td></tr>`).join('')}
+</tbody></table></div>
+<div class='rec'><strong>Sur le cycle de Karim, onglet Historique</strong>
+<div class='hist'><i>14 nov. 08:51</i><span><strong>Nadia Amrani</strong> · Ajouté à la demande de Karim Saadi : Dr Amel Rahal (B)</span></div>
+<div class='hist'><i>8 nov. 15:10</i><span><strong>Nadia Amrani</strong> · Retiré à la demande de Karim Saadi : Dr Walid Brahimi · « doublon »</span></div></div></div>`
+
+// 8. The proposal form
+const proposal = sheet('Proposer un professionnel de santé', 'Votre proposition est vérifiée avant d\'être ajoutée', `
+<div class='hint'>… nom, type, spécialité, lieu d'exercice (inchangés)</div>
+<label class='field'><span>Nom</span><div class='input'>Dr Kamel Benali</div></label>
+<label class='field'><span>Lieu d'exercice</span><div class='input'>Cabinet · Rouiba</div></label>
+<div class='rec' style='border:1px solid var(--line);padding:14px'>
+<div style='display:flex;gap:10px;align-items:center'>${chk(true)}<strong>Demander aussi son ajout à mon cycle</strong></div>
+<label class='field'><span>Segment proposé <span class='muted' style='font-weight:500'>(facultatif)</span></span><div class='input'>${seg('B')}<span style='margin-inline-start:auto'>▾</span></div></label>
+<div class='hint'>Quand la fiche est validée, une demande d'ajout part chez votre responsable. Rouiba est dans votre territoire (Alger Est).</div></div>`,
+  `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>Envoyer la proposition</span>`, 520)
+const proposalBg = `<div class='col'><div><div class='crumbs'>Professionnels › Mes propositions</div><h1 class='title display' style='font-size:28px'>Mes propositions</h1></div><div class='rec'><div class='hint'>… la liste des propositions (inchangée)</div></div></div>`
+
+// 9. The bell
+const bellRow = (text, t) => `<div class='bellrow'><span style='color:var(--body)'>${I.calendar}</span><span>${text}</span><span class='t'>${t}</span></div>`
+const bells = `<div style='display:grid;grid-template-columns:1fr 1fr;gap:20px;width:1440px;margin:0 28px 40px'>
+<div class='rec'><strong>Cloche de Nadia (responsable)</strong>
+${bellRow('<b>Karim Saadi</b> demande 3 changements de son cycle', 'il y a 20 min')}
+${bellRow('<b>Sara Ouali</b> demande 2 changements de son cycle', '23 nov.')}
+<div class='hint'>Une seule ligne par délégué tant qu'elle n'est pas lue : les 2 retraits envoyés hier par Karim n'en ont pas créé une autre.</div></div>
+<div class='rec'><strong>Cloche de Karim (délégué)</strong>
+${bellRow('<b>Nadia Amrani</b> a accepté 3 de vos demandes sur le cycle', 'il y a 2 min')}
+${bellRow('<b>Nadia Amrani</b> a refusé 1 de vos demandes sur le cycle : « déjà suivi par Yacine Boudiaf »', '13 nov.')}
+<div class='hint'>Une ligne par décision, même groupée.</div></div></div>`
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Le délégué, sur son cycle.</strong> Un bouton « Demander un ajout » ; en cochant des lignes, « Demander le retrait ». Une ligne déjà demandée le dit.`) + frame('Planifier', ...KARIM, repCycle(true), '', 640),
+  label(2, `<strong>Demander un ajout.</strong> Seulement les professionnels de son territoire qui ne sont pas dans le cycle (validés, des types que son rôle visite). Un segment par professionnel, facultatif ; un motif facultatif pour tout l'envoi.`) + frame('Planifier', ...KARIM, repCycle() + askAdd, '', 900),
+  label(3, `<strong>Demander un retrait.</strong> Le motif est obligatoire. Si le professionnel a déjà une visite dans le cycle en cours, le délégué est prévenu de ce qui se passera.`) + frame('Planifier', ...KARIM, repCycle(true), askRem, 640),
+  label(4, `<strong>L'onglet « Demandes » du cycle</strong> : les demandes du délégué et leur état. « Annuler » tant que c'est en attente ; un refus montre son motif.`) + frame('Planifier', ...KARIM, repReqs, '', 820),
+  label(5, `<strong>Le responsable : Planifier › Demandes.</strong> Les demandes en attente de ses délégués. Il décide ligne par ligne, ou coche et décide en lot. Les notes ambre signalent une visite existante ou un changement de territoire.`) + frame('Planifier', ...NADIA, mgrList(), '', 860),
+  label(6, `<strong>Accepter une demande</strong> : cliquer la ligne ouvre le détail ; le responsable peut changer le segment avant d'accepter. <strong>Refuser</strong> demande un motif, un seul pour un lot. Après un lot, un résumé dit ce qui a été écrit.`) + frame('Planifier', ...NADIA, mgrList(false) + acceptOne, '', 760) + frame('Planifier', ...NADIA, mgrList(false), refuse, 560) + frame('Planifier', ...NADIA, mgrList(false), accepted, 560),
+  label(7, `<strong>L'historique</strong> : toutes les demandes décidées ou annulées, avec qui a décidé et ce qui a été fait. Chaque cycle changé garde aussi sa ligne d'historique.`) + frame('Planifier', ...NADIA, mgrHist, '', 720),
+  label(8, `<strong>Proposition d'un nouveau professionnel</strong> : une case pour demander aussi son ajout au cycle. La demande n'est créée qu'à la validation de la fiche, et seulement si le professionnel est dans le territoire du délégué.`) + frame('Professionnels', ...KARIM, proposalBg + proposal, '', 640),
+  label(9, `<strong>La cloche</strong> : trois événements, groupés.`) + bells,
+].join('')
+</script></body></html>

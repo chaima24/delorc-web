@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '@/api/errors'
-import { deleteCycle, fetchCycle, type CycleDay, type CycleDetail } from '@/api/tenant/cycles'
+import { deleteCycle, fetchCycle, type CycleDay, type CycleDetail, type CycleProfessional } from '@/api/tenant/cycles'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
 import DlEmptyState from '@/components/DlEmptyState.vue'
@@ -23,6 +23,9 @@ import CycleHistoryTab from './CycleHistoryTab.vue'
 import CycleProfessionalsTab from './CycleProfessionalsTab.vue'
 import CycleTerritoryPanel from './CycleTerritoryPanel.vue'
 import { STATE_TONE, useCycleText } from './cycleDisplay'
+import CycleRequestAskAddPanel from './requests/CycleRequestAskAddPanel.vue'
+import CycleRequestAskRemovePanel from './requests/CycleRequestAskRemovePanel.vue'
+import CycleRequestsTab from './requests/CycleRequestsTab.vue'
 
 // A cycle as a full page: four figures, the days strip (live), then tabs; the visit figures and the Visites tab come
 // with visits. The side panel holds
@@ -51,19 +54,21 @@ async function load() {
 }
 watch(() => props.id, () => { cycle.value = null; load() }, { immediate: true })
 
-const tab = ref('professionals')
+// A bell line about requests opens the cycle on its Demandes tab (`?tab=requests`).
+const tab = ref(useRoute().query.tab === 'requests' ? 'requests' : 'professionals')
 const tabs = computed(() => [
   { value: 'professionals', label: `${t('cycles.tabs.professionals')} · ${n(cycle.value?.professionals ?? 0)}` },
   { value: 'visits', label: t('cycles.tabs.visits') },
   { value: 'activities', label: t('cycles.tabs.activities') },
+  { value: 'requests', label: `${t('cycles.tabs.requests')} · ${n(cycle.value?.requests_count ?? 0)}` },
   { value: 'history', label: t('cycles.tabs.history') },
 ])
 
 // Side panel
 const open = ref(false)
-const panel = ref<'add' | 'check' | 'day' | 'dates' | null>(null)
+const panel = ref<'add' | 'check' | 'day' | 'dates' | 'askAdd' | 'askRemove' | null>(null)
 const day = ref<CycleDay | null>(null)
-function openPanel(kind: 'add' | 'check' | 'dates') {
+function openPanel(kind: 'add' | 'check' | 'dates' | 'askAdd' | 'askRemove') {
   panel.value = kind
   open.value = true
 }
@@ -75,6 +80,19 @@ function showDay(picked: CycleDay) {
 const professionals = ref<InstanceType<typeof CycleProfessionalsTab> | null>(null)
 function onAdded() {
   professionals.value?.reload()
+  load()
+}
+// The cycle's person asks to add or remove (docs/api/cycle-requests.md).
+const requests = ref<InstanceType<typeof CycleRequestsTab> | null>(null)
+const toRemove = ref<CycleProfessional[]>([])
+function askRemove(rows: CycleProfessional[]) {
+  toRemove.value = rows
+  openPanel('askRemove')
+}
+function onAsked() {
+  professionals.value?.clearPicked()
+  professionals.value?.reload()
+  requests.value?.reload()
   load()
 }
 
@@ -186,16 +204,19 @@ const daysWhy = computed(() => {
 
           <DlTabs v-model="tab" :label="cycle.user?.full_name ?? t('cycles.title')" :items="tabs">
             <template #professionals>
-              <CycleProfessionalsTab ref="professionals" :cycle="cycle" @changed="load" @add="openPanel('add')" @check="openPanel('check')" />
+              <CycleProfessionalsTab ref="professionals" :cycle="cycle" @changed="load" @add="openPanel('add')" @check="openPanel('check')" @ask-add="openPanel('askAdd')" @ask-remove="askRemove" />
             </template>
             <template #visits><VisitMiniList :filter="{ 'filter[cycle_id]': cycle.id }" show-target /></template>
             <template #activities><CycleActivitiesTab :cycle="cycle" /></template>
+            <template #requests><CycleRequestsTab ref="requests" :cycle="cycle" @changed="onAsked" /></template>
             <template #history><CycleHistoryTab :cycle="cycle" /></template>
           </DlTabs>
         </div>
 
         <CycleAddPanel v-if="panel === 'add'" v-model:open="open" :cycle="cycle" @added="onAdded" />
         <CycleTerritoryPanel v-else-if="panel === 'check'" v-model:open="open" :cycle="cycle" @added="onAdded" />
+        <CycleRequestAskAddPanel v-else-if="panel === 'askAdd'" v-model:open="open" :cycle="cycle" @sent="onAsked" />
+        <CycleRequestAskRemovePanel v-else-if="panel === 'askRemove'" v-model:open="open" :professionals="toRemove" @sent="onAsked" />
         <DlRecordPanel v-else-if="panel === 'dates'" v-model:open="open" :title="t('cycles.dates.title')">
           <div class="flex flex-col gap-3.5">
             <CycleDatesSection :cycle="cycle" @saved="value => { cycle = value; professionals?.reload() }" />

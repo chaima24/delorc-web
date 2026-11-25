@@ -2,11 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, fieldErrors } from '@/api/errors'
+import { fetchSegmentations, type Segmentation } from '@/api/tenant/customerSetup'
 import { createHcp, fetchHcpDuplicates, type Hcp } from '@/api/tenant/hcps'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlButton from '@/components/DlButton.vue'
 import DlIcon from '@/components/DlIcon.vue'
 import DlRecordPanel from '@/components/DlRecordPanel.vue'
+import DlSelect from '@/components/DlSelect.vue'
 import DlSteps from '@/components/DlSteps.vue'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -24,6 +26,19 @@ const text = useHcpText()
 // Without the right to approve, adding is a proposal a manager checks first.
 const auth = useAuthStore()
 const direct = computed(() => auth.can('hcp-requests.approve'))
+// A proposer who may ask for changes of their cycle can ask for this add at the same time (docs/api/cycle-requests.md).
+const canAsk = computed(() => !direct.value && auth.can('cycle-requests.create'))
+const NONE = 'none'
+const addToCycle = ref(false)
+const cycleSegment = ref<string | number>(NONE)
+const segments = ref<Segmentation[]>([])
+watch(addToCycle, (on) => {
+  if (on && !segments.value.length) fetchSegmentations({ per_page: 100, sort: 'position', 'filter[type]': 'cycle_target' }).then(page => { segments.value = page.items })
+})
+const segmentOptions = computed(() => [
+  { value: NONE, label: t('cycles.segment.none') },
+  ...[...segments.value].sort((a, b) => a.position - b.position).map(item => ({ value: item.id, label: item.name })),
+])
 
 const form = ref(toForm())
 const workplaces = ref<WorkplaceForm[]>([])
@@ -35,6 +50,8 @@ const lookalikes = ref<Hcp[]>([])
 watch(open, value => {
   if (!value) return
   form.value = toForm()
+  addToCycle.value = false
+  cycleSegment.value = NONE
   workplaces.value = []
   step.value = 0
   errors.value = {}
@@ -97,6 +114,7 @@ async function save() {
     const payload = {
       ...toPayload(form.value),
       workplaces: workplaces.value.map(w => ({ hco_id: w.hco_id as number, speciality_id: w.speciality_id as number, start_date: w.start_date })),
+      ...(canAsk.value && addToCycle.value ? { add_to_cycle: true, cycle_segmentation_id: cycleSegment.value === NONE ? null : Number(cycleSegment.value) } : {}),
     }
     const created = await createHcp(payload)
     toast.success(t(direct.value ? 'hcps.add.done' : 'hcps.requests.sent', { name: form.value.name.trim() }))
@@ -165,6 +183,15 @@ async function save() {
         </DlButton>
         <h3 class="mt-1 text-[13px] font-semibold">{{ t('hcps.read.ids') }}</h3>
         <HcpFields v-model:form="form" part="ids" :errors="errors" />
+        <section v-if="canAsk" class="flex flex-col gap-2.5 rounded-2xl border border-dl-line p-3">
+          <label class="flex cursor-pointer items-center gap-2.5 text-[13px] font-semibold">
+            <input v-model="addToCycle" type="checkbox" class="h-[18px] w-[18px] accent-dl-ink">{{ t('cycles.requests.proposal.tick') }}
+          </label>
+          <template v-if="addToCycle">
+            <DlSelect v-model="cycleSegment" :label="t('cycles.requests.proposal.segment')" :options="segmentOptions" />
+            <span class="text-xs text-dl-muted">{{ t('cycles.requests.proposal.hint') }}</span>
+          </template>
+        </section>
         <p v-if="!direct" class="flex gap-2 rounded-xl bg-dl-pending/10 px-3 py-2.5 text-[13px] text-dl-body">
           <DlIcon icon="tabler-info-circle" :size="17" class="mt-px text-dl-pending" />{{ t('hcps.requests.note') }}
         </p>

@@ -79,6 +79,7 @@ const labRoutes = [
       { path: 'territories/:id(\\d+)', name: 'tenant-territory-detail', component: () => import('@/views/tenant/territories/TerritoryDetailView.vue'), props: true, meta: { permission: 'territories.show' } },
       // Planifier › Cycles (docs/api/cycles.md).
       { path: 'cycles', name: 'tenant-cycles', component: () => import('@/views/tenant/cycles/CycleListView.vue'), meta: { permission: 'cycles.show' } },
+      { path: 'cycles/requests', name: 'tenant-cycle-requests', component: () => import('@/views/tenant/cycles/requests/CycleRequestsView.vue'), meta: { permission: 'cycles.update' } },
       { path: 'cycles/new', name: 'tenant-cycle-create', component: () => import('@/views/tenant/cycles/CycleCreateView.vue'), meta: { permission: 'cycles.create' } },
       { path: 'cycles/:id(\\d+)', name: 'tenant-cycle-detail', component: () => import('@/views/tenant/cycles/CycleDetailView.vue'), props: true, meta: { permission: 'cycles.show' } },
       // Visites (docs/api/visits.md): the list, a visit's page, the add page (also "Saisir le compte rendu").

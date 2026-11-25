@@ -49,6 +49,8 @@ export const workspaces: Workspace[] = [
     links: [
       { title: 'nav.plan.territories', to: { name: 'tenant-territories' }, icon: 'tabler-map-pins', resource: 'territories', matches: ['tenant-territory-detail', 'tenant-territory-new', 'tenant-territory-covers'] },
       { title: 'nav.plan.cycles', to: { name: 'tenant-cycles' }, icon: 'tabler-rotate-clockwise-2', resource: 'cycles', matches: ['tenant-cycle-detail', 'tenant-cycle-create'] },
+      // The requests of the people one manages (docs/api/cycle-requests.md): for those who may change cycles.
+      { title: 'nav.plan.requests', to: { name: 'tenant-cycle-requests' }, icon: 'tabler-user-question', permission: 'cycles.update' },
       { title: 'nav.plan.activities', to: { name: 'tenant-activities' }, icon: 'tabler-calendar-event', resource: 'activities' },
       { title: 'nav.plan.objectives', to: { name: 'tenant-objectives' }, icon: 'tabler-target-arrow', resource: 'objectives' },
       { title: 'nav.plan.frequencies', to: { name: 'tenant-frequencies' }, icon: 'tabler-repeat', resource: 'frequencies' },

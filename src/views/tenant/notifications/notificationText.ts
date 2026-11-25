@@ -15,6 +15,7 @@ export const CATEGORY_ICONS: Record<NotificationCategory, string> = {
   campaigns: 'tabler-speakerphone',
   complaints: 'tabler-message-report',
   surveys: 'tabler-clipboard-list',
+  cycles: 'tabler-rotate-clockwise-2',
 }
 
 /** What a click opens, from the line's `target`: like a routing table, one entry per kind. */
@@ -55,6 +56,10 @@ export function notificationLink(line: LabNotification): RouteLocationRaw {
       return { name: 'tenant-complaint', params: { id: target.id } }
     case 'my_surveys':
       return { name: 'tenant-my-surveys' }
+    case 'cycle_requests':
+      return target.cycle_id
+        ? { name: 'tenant-cycle-detail', params: { id: target.cycle_id }, query: { tab: 'requests' } }
+        : target.user_id ? { name: 'tenant-cycle-requests', query: { user: String(target.user_id) } } : { name: 'tenant-cycles' }
   }
 }
 
@@ -196,6 +201,12 @@ export function useNotificationText() {
         return t('notifications.event.surveyAdded', { actor, name: v.name, period: period(v.start_date, v.end_date) })
       case 'survey.closed':
         return t('notifications.event.surveyClosed', { actor, name: v.name })
+      case 'cycle_request.sent':
+        return t('notifications.event.cycleRequestSent', { actor, count: v.count }, Number(v.count))
+      case 'cycle_request.accepted':
+        return t('notifications.event.cycleRequestAccepted', { actor, count: v.count }, Number(v.count))
+      case 'cycle_request.refused':
+        return t('notifications.event.cycleRequestRefused', { actor, count: v.count, reason: v.reason }, Number(v.count))
     }
   }
 
