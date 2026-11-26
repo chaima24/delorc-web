@@ -1,0 +1,164 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Commandes, le PDF du bon de commande</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rec { background: var(--paper); border-radius: 20px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.rec header { display: flex; align-items: center; gap: 10px; } .rec header strong { font-size: 15px; }
+.kv { display: grid; grid-template-columns: 220px 1fr; gap: 8px 14px; } .kv span:nth-child(odd) { color: var(--muted); font-size: 13px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.panel { width: 440px; flex-shrink: 0; background: var(--paper); border-radius: 24px; display: flex; flex-direction: column; }
+.ph { padding: 18px 20px 14px; display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); } .ph h2 { margin: 0; font-size: 21px; }
+.ph .sub { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+.icb { width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pb { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; } .pf { padding: 14px 20px; border-top: 1px solid var(--line-soft); display: flex; gap: 10px; align-items: center; }
+.sec { border: 1px solid var(--line); border-radius: 16px; padding: 12px; } .sec .kv { grid-template-columns: 130px 1fr; font-size: 13px; }
+
+/* The browser tab that shows the PDF, and the A4 sheet inside it (794 × 1123 px = A4 at 96 dpi). */
+.viewer { width: 1440px; margin: 0 28px 40px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #525659; }
+.viewer .bar { height: 48px; background: #323639; color: #f1f1f1; display: flex; align-items: center; gap: 14px; padding: 0 18px; font-size: 13px; }
+.viewer .bar span.sp { margin-inline-start: auto; display: flex; gap: 16px; align-items: center; }
+.viewer .stage { padding: 28px 0 36px; display: flex; justify-content: center; }
+.a4 { width: 794px; height: 1123px; background: #fff; color: #1b1b1b; padding: 46px 50px 40px; position: relative; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.45; box-shadow: 0 2px 14px rgba(0, 0, 0, .35); overflow: hidden; }
+.a4 .head { display: flex; gap: 16px; align-items: flex-start; }
+.a4 .lablogo { width: 64px; height: 64px; border-radius: 8px; border: 1px dashed #b9c0be; color: #7a8582; font-size: 10px; display: flex; align-items: center; justify-content: center; text-align: center; flex-shrink: 0; }
+.a4 .lab strong { font-size: 16px; display: block; } .a4 .lab { color: #444; }
+.a4 .doc { margin-inline-start: auto; text-align: end; }
+.a4 .doc h3 { margin: 0; font-size: 21px; letter-spacing: .04em; color: #1B302C; } .a4 .doc .no { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.a4 .state { display: inline-block; margin-top: 6px; border: 1px solid #1b1b1b; border-radius: 4px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; }
+.a4 hr { border: 0; border-top: 2px solid #1B302C; margin: 16px 0 14px; }
+.a4 .parties { display: flex; gap: 18px; } .a4 .party { flex: 1; border: 1px solid #cfd5d3; border-radius: 6px; padding: 10px 12px; }
+.a4 .party small, .a4 .meta small { display: block; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; color: #6b7573; margin-bottom: 3px; }
+.a4 .party strong { font-size: 14px; display: block; margin-bottom: 2px; }
+.a4 .meta { display: flex; gap: 18px; margin: 14px 0 16px; } .a4 .meta div { flex: 1; } .a4 .meta b { font-weight: 600; }
+.a4 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.a4 th { background: #1B302C; color: #fff; font-size: 11px; font-weight: 600; padding: 7px 6px; text-align: end; } .a4 th:first-child { text-align: start; }
+.a4 td { padding: 7px 6px; border-bottom: 1px solid #dfe3e2; text-align: end; } .a4 td:first-child { text-align: start; }
+.a4 .bottom { display: flex; gap: 24px; margin-top: 14px; align-items: flex-start; }
+.a4 .words { flex: 1; font-size: 12px; } .a4 .words i { display: block; font-style: normal; font-weight: 600; margin-top: 2px; }
+.a4 .totals { width: 300px; } .a4 .totals td { border: 0; padding: 4px 6px; } .a4 .totals tr.ttc td { background: #1B302C; color: #fff; font-weight: 700; font-size: 14px; padding: 8px 6px; }
+.a4 .signs { display: flex; gap: 18px; margin-top: 30px; } .a4 .sign { flex: 1; height: 120px; border: 1px solid #cfd5d3; border-radius: 6px; padding: 8px 12px; font-size: 11.5px; color: #444; }
+.a4 .foot { margin-top: auto; display: flex; font-size: 10.5px; color: #6b7573; border-top: 1px solid #dfe3e2; padding-top: 8px; } .a4 .foot span:last-child { margin-inline-start: auto; }
+.a4 .void { position: absolute; top: 430px; left: 50%; transform: translateX(-50%) rotate(-24deg); font-size: 110px; font-weight: 800; letter-spacing: .08em; color: rgba(192, 54, 44, .16); border: 8px solid rgba(192, 54, 44, .16); padding: 0 26px; border-radius: 14px; white-space: nowrap; pointer-events: none; }
+.a4 .reason { margin-top: 12px; border: 1px solid #c0362c; color: #8f271f; border-radius: 6px; padding: 7px 12px; font-size: 12px; }
+</style></head><body>
+<p class="caption"><strong>Amélioration 26 : le PDF du bon de commande — proposition.</strong> Un bouton « Imprimer » sur la commande ouvre un PDF A4 dans un nouvel onglet ; le navigateur propose alors d'imprimer ou de télécharger. Le PDF est fabriqué par l'API à chaque clic, rien n'est enregistré. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Qui</b> (décidé) : toute personne qui voit la commande (<code>orders.show</code>, même périmètre). Pas de nouveau droit.</li>
+  <li><b>Quand</b> (décidé) : à tous les statuts. Le statut est écrit sur la page ; une commande annulée porte la marque « ANNULÉE » et son motif.</li>
+  <li><b>En-tête</b> (décidé) : logo, nom, adresse, téléphone du laboratoire, pris de sa fiche dans la console centrale. Pas de numéros légaux (RC, NIF…).</li>
+  <li><b>Montant en lettres</b> (décidé) : sous les totaux. <b>Signatures</b> (décidé) : deux cadres, « Le délégué » et « Cachet et signature du client ».</li>
+  <li><b>Langue</b> (décidé) : celle du laboratoire, la même page quel que soit l'utilisateur qui imprime.</li>
+  <li><b>Par défaut</b> (pris pour vous) : mêmes blocs et colonnes que l'ancienne page ; le total stratégique est toujours affiché ; pas de filigrane ni de marque de l'éditeur ; pied de page = date d'édition et numéro de page ; le titre reste « Bon de commande », le pack éventuel est une ligne (« Pack : … ») ; pas de trace d'impression dans l'historique.</li>
+  <li><b>À confirmer à l'étape 2</b> (contrat) : le sens exact du total de chaque ligne et de la TVA, lus dans le vrai service avant d'écrire les colonnes.</li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  printer: svg('M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2m10-8V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4M7 15a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z'),
+  download: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12', 18),
+  printerLg: svg('M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2m10-8V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4M7 15a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z', 18),
+  x: svg('M18 6L6 18M6 6l12 12'),
+  lock: svg('M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0m-3-5V7a4 4 0 1 1 8 0v4', 14),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const da = n => n.toLocaleString('fr-FR').replace(/[  ]/g, ' ')
+const money = n => `${da(Math.round(n))} DA`
+const dec = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[  ]/g, ' ')
+const kv = rows => `<div class='kv'>${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`
+const frame = (inner, h) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center'>Commandes</span></nav>
+<div class='main'>
+  <div class='topbar'><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span style='margin-inline-start:auto' class='avatar'>KS</span></div>
+  <div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'><div style='display:flex;flex-direction:column;flex:1;gap:16px;min-width:0'><nav class='ws-nav'>${['Bons de commande', 'Offres commerciales', 'Packs de commande', 'Réglages'].map((t, i) => `<a class='${i === 0 ? 'on' : ''}'>${t}</a>`).join('')}</nav><div style='display:flex;gap:20px;align-items:flex-start'>${inner}</div></div></div>
+</div></div>`
+
+// The example order (the same as the 16b and 16c mockups): Pharmacie Benali, 12 Nov, 5 % on the discountable lines.
+const L = [
+  ['Cardiozen 5 mg, 30 cp', 968, 60, 10, 1], ['Cardiozen 10 mg, 30 cp', 1240, 40, 10, 1], ['Atorix 20 mg, 30 cp', 720, 50, 0, 1],
+  ['Tensiopril 5 mg, 28 cp', 455, 80, 30, 1], ['Lipanor 145 mg, 30 gél.', 1080, 25, 0, 0],
+]
+const STATES = { 'Créée': '', 'Transmise': 'info', 'Validée': 'ok', 'Facturée': 'ok', 'Annulée': 'bad' }
+const chipOf = s => `<span class='chip ${STATES[s]}'>${s}</span>`
+const print = (cls = 'sm outline') => `<span class='btn ${cls}'>${I.printer} Imprimer</span>`
+
+const page = `<div class='col'>
+<div><div class='crumbs'>Commandes › Bons de commande</div><div style='display:flex;align-items:center;gap:12px'><h1 class='title display' style='font-size:32px'>CMD-000214</h1>${chipOf('Validée')}<span style='margin-inline-start:auto;display:flex;gap:8px'>${print()}<span class='btn sm outline'>Rouvrir</span><span class='btn sm outline'>Annuler</span><span class='btn primary'>Marquer facturée</span></span></div></div>
+<div class='hint'>Pharmacie Benali · Medi-Distrib · Karim Saadi · 12 nov. 2026 · ${money(198076)}</div>
+<div style='display:flex;gap:16px;align-items:flex-start'><div class='col'>
+<div class='rec'><header><strong>La commande</strong><span class='hint' style='display:inline-flex;gap:4px;align-items:center'>${I.lock} verrouillée</span></header>${kv([['Date', '12 nov. 2026'], ['Acheteur', 'Pharmacie Benali'], ['Fournisseur', 'Medi-Distrib'], ['Commentaire', 'Livraison avant le 20 nov.']])}</div>
+<div class='rec'><header><strong>Historique</strong></header><div class='hint'>14 nov. 09:10 · Nadia Belkacem : validée<br>12 nov. 18:02 · Karim Saadi : transmise<br>12 nov. 10:42 · Karim Saadi a ajouté la commande</div></div>
+</div><div class='rec' style='width:380px'><header><strong>Totaux</strong></header>${kv([['Total HT', money(207080)], ['Remise', '5 % · ' + money(9004)], ['Total TTC', `<strong>${money(198076)}</strong>`]]).replace("class='kv'", "class='kv' style='grid-template-columns:120px 1fr'")}</div></div></div>`
+
+const ROWS = [
+  ['CMD-000214', '12 nov.', 'Pharmacie Benali', 'Karim Saadi', 198076, 'Validée'],
+  ['CMD-000213', '12 nov.', 'Medi-Distrib', 'Yacine Amrani', 412300, 'Validée'],
+  ['CMD-000212', '11 nov.', 'Pharmacie El Amel', 'Karim Saadi', 96800, 'Créée'],
+  ['CMD-000211', '10 nov.', 'Pharmacie Ziani', 'Nadia Belkacem', 254120, 'Facturée'],
+  ['CMD-000210', '9 nov.', 'Pharmacie du Centre', 'Karim Saadi', 58400, 'Annulée'],
+]
+const list = `<div class='col'>
+<div style='display:flex;align-items:flex-end;gap:12px'><div><div class='crumbs'>Commandes</div><h1 class='title display' style='font-size:34px'>Bons de commande</h1></div><span class='btn primary' style='margin-inline-start:auto'>+ Nouvelle commande</span></div>
+<div class='card' style='padding:6px 12px'><table class='table'><thead><tr><th>N° ↕</th><th>Date ↕</th><th>Acheteur ↕</th><th class='num'>Total TTC ↕</th><th>Statut ↕</th></tr></thead><tbody>
+${ROWS.map(([n, d, b, , t, s], i) => `<tr class='${i === 0 ? 'sel' : ''}'><td><strong>${n}</strong></td><td>${d}</td><td>${b}</td><td class='num'>${money(t)}</td><td>${chipOf(s)}</td></tr>`).join('')}
+</tbody></table></div></div>
+<aside class='panel'><div class='ph'><div style='flex:1;min-width:0'><h2 class='display'>CMD-000214</h2><div class='sub'>${chipOf('Validée')}<span class='hint'>12 nov. 2026 · Karim Saadi</span></div></div><span class='icb'>${I.x}</span></div>
+<div class='pb'><div class='sec'>${kv([['Acheteur', 'Pharmacie Benali'], ['Fournisseur', 'Medi-Distrib'], ['Lignes', '5 produits · 255 boîtes + 34 gratuites'], ['Total TTC', `<strong>${money(198076)}</strong>`]])}</div></div>
+<div class='pf'><span class='btn sm dark'>Ouvrir la commande</span>${print()}</div></aside>`
+
+// The A4 sheet.
+const sheet = ({ state, cancelled = false }) => {
+  const rows = L.map(([name, p, q, ug, disc]) => {
+    const free = Math.round(q * ug / 100), ht = p * q, d = disc ? ht * 0.05 : 0
+    return `<tr><td>${name}</td><td>${q}</td><td>${ug ? ug + ' %' : '—'}</td><td>${q + free}</td><td>${dec(p)}</td><td>${disc ? '5 %' : '—'}</td><td>0 %</td><td>${dec(ht)}</td><td>${dec(ht - d)}</td></tr>`
+  }).join('')
+  return `<div class='a4'>
+  ${cancelled ? `<div class='void'>ANNULÉE</div>` : ''}
+  <div class='head'><div class='lablogo'>logo du<br>laboratoire</div>
+    <div class='lab'><strong>Demo Pharma</strong>Zone d'activité Oued Smar, lot 14, Alger<br>Tél. 023 45 67 89 · contact@demo-pharma.dz</div>
+    <div class='doc'><h3>BON DE COMMANDE</h3><div class='no'>N° CMD-000214</div><span class='state'>${state}</span></div></div>
+  <hr>
+  <div class='parties'>
+    <div class='party'><small>Fournisseur</small><strong>Medi-Distrib</strong>Zone industrielle, Rouiba<br>Wilaya : Alger<br>Tél. 023 85 12 40</div>
+    <div class='party'><small>Client</small><strong>Pharmacie Benali</strong>12, rue Didouche Mourad<br>Wilaya : Alger<br>Tél. 021 63 20 18</div>
+  </div>
+  <div class='meta'>
+    <div><small>Date</small><b>12/11/2026</b></div>
+    <div><small>Saisie par</small><b>Karim Saadi</b></div>
+    <div><small>Validée par</small><b>${cancelled ? '—' : 'Nadia Belkacem'}</b></div>
+    <div><small>Produits</small><b>5</b></div>
+  </div>
+  <table><thead><tr><th>Désignation</th><th>Qté</th><th>UG</th><th>Qté totale</th><th>Prix unitaire</th><th>Remise</th><th>TVA</th><th>Total HT</th><th>Total TTC</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class='bottom'>
+    <div class='words'>Arrêté le présent bon de commande à la somme de :<i>Cent quatre-vingt-dix-huit mille soixante-seize dinars</i>
+      <div style='margin-top:10px;color:#444'>Commentaire : Livraison avant le 20 nov.</div>
+      ${cancelled ? `<div class='reason'><b>Commande annulée le 14/11/2026.</b> Motif : changement de grossiste, la pharmacie commande chez Hydra Pharm.</div>` : ''}</div>
+    <table class='totals'><tbody>
+      <tr><td>Total HT</td><td>${dec(207080)}</td></tr>
+      <tr><td>Total stratégique</td><td>${dec(107680)}</td></tr>
+      <tr><td>Remise</td><td>${dec(9004)}</td></tr>
+      <tr><td>Total HT remisé</td><td>${dec(198076)}</td></tr>
+      <tr><td>Total TVA</td><td>${dec(0)}</td></tr>
+      <tr class='ttc'><td>Total TTC</td><td>${dec(198076)} DA</td></tr>
+    </tbody></table>
+  </div>
+  <div class='signs'><div class='sign'>Le délégué</div><div class='sign'>Cachet et signature du client</div></div>
+  <div class='foot'><span>Demo Pharma · édité le 26/11/2026 à 10:42</span><span>Page 1 / 1</span></div>
+</div>`
+}
+const viewer = opts => `<div class='viewer'><div class='bar'><span>CMD-000214.pdf</span><span style='opacity:.7'>1 / 1</span><span class='sp'><span>100 %</span>${I.download}${I.printerLg}</span></div><div class='stage'>${sheet(opts)}</div></div>`
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>La page d'une commande.</strong> Un bouton « Imprimer » à côté des boutons de statut, visible à tous les statuts.`) + frame(page, 520),
+  label(2, `<strong>La liste et son panneau.</strong> Le même bouton en bas du panneau, sans ouvrir la commande.`) + frame(list, 520),
+  label(3, `<strong>Le PDF, dans un nouvel onglet.</strong> Le navigateur montre le fichier ; ses propres boutons impriment ou téléchargent. Ici une commande validée.`) + viewer({ state: 'Validée' }),
+  label(4, `<strong>Une commande annulée.</strong> La marque « ANNULÉE » en travers de la page, et le motif sous le montant en lettres.`) + viewer({ state: 'Annulée', cancelled: true }),
+].join('')
+</script></body></html>

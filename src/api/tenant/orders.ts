@@ -217,6 +217,8 @@ export const previewOrder = (payload: OrderPayload & { id?: number }) => one<Ord
 export const createOrder = (payload: OrderPayload) => one<Order>(client.post('/orders', payload))
 export const updateOrder = (id: number, payload: OrderPayload) => one<Order>(client.put(`/orders/${id}`, payload))
 export const deleteOrder = (id: number) => client.delete(`/orders/${id}`)
+/** The order as a PDF file (docs/api/order-pdf.md). */
+export const fetchOrderPdf = (id: number) => client.get<Blob>(`/orders/${id}/pdf`, { responseType: 'blob' }).then(response => response.data)
 export const uploadOrderPhoto = (id: number, photo: File) => {
   const form = new FormData()
   form.append('photo', photo)

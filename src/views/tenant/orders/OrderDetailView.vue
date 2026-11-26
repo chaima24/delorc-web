@@ -17,6 +17,7 @@ import OrderHcpPicker from './OrderHcpPicker.vue'
 import OrderLinesEditor, { type EditLine } from './OrderLinesEditor.vue'
 import OrderTotalsCard, { type Totals } from './OrderTotalsCard.vue'
 import OrderCancelPanel from './OrderCancelPanel.vue'
+import OrderPrintButton from './OrderPrintButton.vue'
 import { STATUS_TONE, SUPPLIER_TYPES, daysAgo, useOrdersText } from './ordersDisplay'
 import { useOrderPreview } from './useOrderPreview'
 
@@ -210,6 +211,7 @@ const historyLine = (line: NonNullable<Order['history']>[number]) => {
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <OrderPrintButton :order-id="order.id" />
           <DlButton v-if="order.can?.delete" variant="outline" icon="tabler-trash" @click="remove">{{ t('common.actions.delete') }}</DlButton>
           <DlButton v-for="item in moves" :key="item.move" :variant="item.variant" :loading="moving === item.move" @click="run(item.move)">{{ t(`orders.status.move.${item.move}`) }}</DlButton>
         </div>

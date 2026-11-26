@@ -5,6 +5,7 @@ import type { Order } from '@/api/tenant/orders'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
 import DlRecordPanel from '@/components/DlRecordPanel.vue'
+import OrderPrintButton from './OrderPrintButton.vue'
 import { STATUS_TONE, useOrdersText } from './ordersDisplay'
 
 // Reading panel: the order's essentials and a link to its visit. Editing is on its page. Mockup frame 2.
@@ -50,6 +51,7 @@ const rows = computed(() => [
     </dl>
     <template #footer>
       <DlButton variant="dark" icon-end="tabler-arrow-up-right" class="flex-1" :to="{ name: 'tenant-order', params: { id: order.id } }">{{ t('users.read.openFullPage') }}</DlButton>
+      <OrderPrintButton :order-id="order.id" />
     </template>
   </DlRecordPanel>
 </template>
