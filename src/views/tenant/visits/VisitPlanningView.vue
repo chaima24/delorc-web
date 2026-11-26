@@ -7,6 +7,7 @@ import { approveVisitPlan, fetchPlanningProfessionals, fetchVisitCalendar, refus
 import { approveVisit, createVisit, fetchVisitPeople, rejectVisit, updateVisit, type VisitPerson } from '@/api/tenant/visits'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import DlIcon from '@/components/DlIcon.vue'
 import DlIconButton from '@/components/DlIconButton.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlSegmented from '@/components/DlSegmented.vue'
@@ -17,6 +18,9 @@ import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { todayIso, useVisitText, visitState } from './visitDisplay'
 import VisitNoteSheet from './VisitNoteSheet.vue'
+import VisitBulkPanel from './VisitBulkPanel.vue'
+import VisitTourPanel from './VisitTourPanel.vue'
+import { fetchVisitTours, type VisitTour } from '@/api/tenant/visitBulk'
 import { addDays, dateOf, isoOf, usePlanningSave, weekStart } from './visitPlanning'
 
 // Visites › Planning: the professionals of the person's cycle at the side, dropped on a day to plan a visit; a
@@ -166,7 +170,40 @@ watch(search, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(loadPros, 300)
 })
-const reload = () => Promise.all([load(), loadPros()])
+// ── Many at once (docs/api/visit-bulk-planning.md): ticked professionals, and the person's tours ─────────────
+const sideTab = ref<'pros' | 'tours'>('pros')
+const sideTabs = computed(() => [{ value: 'pros', label: t('visits.bulk.tabPros') }, { value: 'tours', label: t('visits.tours.tab', { n: n(tours.value.length) }) }])
+/** Ticked professionals, in the order they were ticked: the order of the day's visits. */
+const picked = ref(new Map<number, PlanningProfessional>())
+function pick(pro: PlanningProfessional) {
+  const next = new Map(picked.value)
+  if (next.has(pro.hcp.id)) next.delete(pro.hcp.id)
+  else next.set(pro.hcp.id, pro)
+  picked.value = next
+}
+const tours = ref<VisitTour[]>([])
+async function loadTours() {
+  if (!canPlan.value) return
+  tours.value = await fetchVisitTours({ user_id: userId.value ?? undefined, date: anchor.value }).catch(() => [])
+}
+/** The tours are the person's: only their owner changes them; someone planning for them drops them. */
+const ownCalendar = computed(() => !userId.value || userId.value === auth.user?.id)
+
+const bulk = ref({ open: false, date: todayIso(), hcpIds: [] as number[], tourId: null as number | null, source: '' })
+function planMany(day: string, tour?: VisitTour) {
+  bulk.value = tour
+    ? { open: true, date: day, hcpIds: [], tourId: tour.id, source: t('visits.bulk.fromTour', { name: tour.name, n: n(tour.count ?? 0) }) }
+    : { open: true, date: day, hcpIds: [...picked.value.keys()], tourId: null, source: t('visits.bulk.fromPicked', { n: n(picked.value.size) }, picked.value.size) }
+}
+function onPlanned() {
+  picked.value = new Map()
+  reload()
+}
+const tourPanel = ref({ open: false, id: null as number | null, initial: [] as PlanningProfessional[] })
+const editTour = (tour?: VisitTour) => { tourPanel.value = { open: true, id: tour?.id ?? null, initial: [] } }
+const saveAsTour = () => { tourPanel.value = { open: true, id: null, initial: [...picked.value.values()] } }
+
+const reload = () => Promise.all([load(), loadPros(), loadTours()])
 
 onMountedAndFocus(async () => {
   if (canPlan.value) people.value = await fetchVisitPeople().catch(() => [])
@@ -174,11 +211,12 @@ onMountedAndFocus(async () => {
 })
 watch([userId, () => range.value.from, () => range.value.to], reload)
 watch(onlyLeft, loadPros)
+watch(userId, () => { picked.value = new Map() })
 // The side list follows the cycle of the day shown: asked again when the period lands in another one.
 watch(() => cycle.value?.id, (id, before) => { if (id !== before && id !== prosMeta.value.cycle_id) loadPros() })
 
 // ── Drag and drop ───────────────────────────────────────────────────────────
-type Dragged = { kind: 'pro'; pro: PlanningProfessional } | { kind: 'visit'; visit: CalendarVisit }
+type Dragged = { kind: 'pro'; pro: PlanningProfessional } | { kind: 'visit'; visit: CalendarVisit } | { kind: 'tour'; tour: VisitTour }
 const dragged = ref<Dragged | null>(null)
 const over = ref<string | null>(null)
 const movable = (visit: CalendarVisit) => canMove.value && visit.status === 'planned' && !visit.locked
@@ -196,6 +234,9 @@ async function drop(day: string, time?: string) {
   const item = dragged.value
   end()
   if (!item) return
+  // A tour, or one of several ticked professionals: the preview first (docs/api/visit-bulk-planning.md).
+  if (item.kind === 'tour') return planMany(day, item.tour)
+  if (item.kind === 'pro' && picked.value.size > 1 && picked.value.has(item.pro.hcp.id)) return planMany(day)
   if (item.kind === 'pro') {
     const saved = await planning.save(createVisit, {
       user_id: userId.value ?? undefined, visitable_type: 'hcp', visitable_id: item.pro.hcp.id,
@@ -239,23 +280,57 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
 <template>
   <div class="flex w-full items-start gap-4 max-lg:flex-col">
     <aside v-if="canPlan" class="flex w-full shrink-0 flex-col gap-2.5 rounded-3xl bg-dl-paper p-3.5 lg:sticky lg:top-4 lg:w-[300px]">
-      <h2 class="text-sm font-bold">{{ t('visits.planning.list.title') }}</h2>
+      <DlSegmented v-model="sideTab" :label="t('visits.planning.list.title')" :items="sideTabs" block />
+      <template v-if="sideTab === 'tours'">
+        <DlButton v-if="ownCalendar" variant="outline" size="sm" icon="tabler-plus" class="self-start" @click="editTour()">{{ t('visits.tours.new') }}</DlButton>
+        <p v-else class="rounded-xl bg-dl-mist px-3 py-2.5 text-xs text-dl-muted">{{ t('visits.tours.othersHint', { name: calendar?.user.full_name ?? '' }) }}</p>
+        <p v-if="!tours.length" class="rounded-xl bg-dl-mist px-3 py-2.5 text-xs text-dl-muted">{{ t('visits.tours.none') }}</p>
+        <ul class="flex max-h-[62vh] flex-col gap-1.5 overflow-y-auto">
+          <li
+            v-for="tour in tours"
+            :key="tour.id"
+            draggable="true"
+            class="flex cursor-grab items-center gap-2.5 rounded-xl border border-dl-line px-2.5 py-2 text-[13px]"
+            :class="dragged?.kind === 'tour' && dragged.tour.id === tour.id && 'border-dl-fg'"
+            @dragstart="start($event, { kind: 'tour', tour })"
+            @dragend="end"
+          >
+            <DlIcon icon="tabler-route" :size="17" class="shrink-0 text-dl-body" />
+            <span class="min-w-0 flex-1">
+              <strong class="block truncate font-semibold">{{ tour.name }}</strong>
+              <small class="block text-[11.5px]" :class="(tour.in_cycle ?? 0) < (tour.count ?? 0) ? 'text-dl-pending' : 'text-dl-muted'">{{ t('visits.tours.counts', { n: n(tour.count ?? 0), inCycle: n(tour.in_cycle ?? 0) }) }}</small>
+            </span>
+            <DlIconButton icon="tabler-calendar-plus" variant="ghost" :size="30" :label="t('visits.bulk.planOn')" @click="planMany(anchor, tour)" />
+            <DlIconButton v-if="tour.mine" icon="tabler-pencil" variant="ghost" :size="30" :label="t('visits.tours.edit')" @click="editTour(tour)" />
+          </li>
+        </ul>
+        <p class="text-xs text-dl-muted">{{ t('visits.tours.dropHint') }}</p>
+      </template>
+      <template v-else>
       <DlInput v-model="search" type="search" icon="tabler-search" :label="t('visits.planning.list.search')" :placeholder="t('visits.planning.list.search')" hide-label />
       <div class="flex flex-wrap gap-1.5">
         <button type="button" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="onlyLeft ? 'bg-dl-signal-soft text-dl-fg ring-1 ring-inset ring-dl-fg' : 'bg-dl-mist text-dl-body'" :aria-pressed="onlyLeft" @click="onlyLeft = !onlyLeft">{{ t('visits.planning.list.left', { n: n(prosMeta.left) }) }}</button>
         <span class="rounded-full bg-dl-mist px-2.5 py-1 text-xs font-semibold text-dl-body">{{ t('visits.planning.list.all', { n: n(prosMeta.total) }) }}</span>
       </div>
       <p v-if="!prosMeta.cycle_id && !search" class="rounded-xl bg-dl-mist px-3 py-2.5 text-xs text-dl-muted">{{ t('visits.planning.list.noCycle') }}</p>
+      <div v-if="picked.size" class="flex items-center gap-2 rounded-2xl bg-dl-ink px-3 py-2 text-[13px] text-dl-on-ink dark:bg-dl-fg dark:text-dl-mist">
+        <b>{{ t('visits.bulk.picked', { n: n(picked.size) }, picked.size) }}</b>
+        <span class="ms-auto flex items-center gap-1.5">
+          <DlIconButton v-if="ownCalendar" icon="tabler-device-floppy" variant="on-ink" :size="32" :label="t('visits.tours.saveAs')" @click="saveAsTour" />
+          <DlButton variant="primary" size="sm" @click="planMany(anchor)">{{ t('visits.bulk.planOn') }}</DlButton>
+        </span>
+      </div>
       <ul class="flex max-h-[62vh] flex-col gap-1.5 overflow-y-auto">
         <li
           v-for="pro in pros"
           :key="pro.hcp.id"
           draggable="true"
           class="flex cursor-grab items-center gap-2 rounded-xl border border-dl-line px-2.5 py-1.5 text-[13px]"
-          :class="[pro.left === 0 && 'opacity-55', dragged?.kind === 'pro' && dragged.pro.hcp.id === pro.hcp.id && 'border-dl-fg']"
+          :class="[pro.left === 0 && !picked.has(pro.hcp.id) && 'opacity-55', picked.has(pro.hcp.id) && 'border-dl-fg bg-dl-signal-soft', dragged?.kind === 'pro' && dragged.pro.hcp.id === pro.hcp.id && 'border-dl-fg']"
           @dragstart="start($event, { kind: 'pro', pro })"
           @dragend="end"
         >
+          <input v-if="!pro.off_list" type="checkbox" class="h-4 w-4 shrink-0 accent-dl-ink" :checked="picked.has(pro.hcp.id)" :aria-label="t('visits.bulk.pick', { name: pro.hcp.name })" @change="pick(pro)">
           <i class="h-[9px] w-[9px] shrink-0 rounded-[3px]" :style="{ background: pro.segment?.color ?? 'rgb(var(--dl-line))' }" :title="pro.segment?.name ?? undefined" />
           <span class="min-w-0 flex-1">
             <span class="block truncate">{{ pro.hcp.name }}</span>
@@ -265,7 +340,8 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
           <span v-else class="whitespace-nowrap text-[11.5px] font-semibold" :class="pro.left ? 'text-dl-fg' : 'text-dl-muted'">{{ pro.left ? t('visits.planning.list.leftOf', { left: pro.left, toDo: pro.to_do ?? 0 }) : t('visits.planning.list.allPlanned') }}</span>
         </li>
       </ul>
-      <p class="text-xs text-dl-muted">{{ t('visits.planning.list.hint') }}</p>
+      <p class="text-xs text-dl-muted">{{ t('visits.bulk.listHint') }}</p>
+      </template>
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col gap-4 max-lg:w-full">
@@ -369,6 +445,9 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
         </ul>
       </section>
     </div>
+
+    <VisitBulkPanel v-model:open="bulk.open" v-model:date="bulk.date" :user-id="userId" :hcp-ids="bulk.hcpIds" :tour-id="bulk.tourId" :source="bulk.source" @planned="onPlanned" />
+    <VisitTourPanel v-model:open="tourPanel.open" :tour-id="tourPanel.id" :date="anchor" :initial="tourPanel.initial" @saved="loadTours" />
 
     <!-- The approver's decision on one visit, and the reason of a refused plan. -->
     <div v-if="deciding && !rejecting" class="fixed inset-0 z-900 flex items-center justify-center bg-dl-fg/40 p-4" @click.self="deciding = null">

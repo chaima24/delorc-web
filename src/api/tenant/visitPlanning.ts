@@ -105,6 +105,9 @@ export interface VisitSettings {
   default_canal_id: number | null
   add_after_delay: boolean
   plan_approval: boolean
+  /** Planning a day in one go (docs/api/visit-bulk-planning.md): the start hour and the step proposed. */
+  bulk_start_time: string | null
+  bulk_step_minutes: number
   default_canal?: { id: number; name: string } | null
 }
 

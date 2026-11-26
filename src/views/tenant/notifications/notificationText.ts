@@ -133,6 +133,8 @@ export function useNotificationText() {
         return v.time
           ? t('notifications.event.visitPlannedAt', { actor, professional: v.professional, date: day(v.date), time: String(v.time).slice(0, 5) })
           : t('notifications.event.visitPlanned', { actor, professional: v.professional, date: day(v.date) })
+      case 'visit.day_planned_by_manager':
+        return t('notifications.event.dayPlanned', { actor, count: v.count, date: day(v.date) }, Number(v.count))
       case 'activity.added':
         return t('notifications.event.activityAdded', { actor, title: v.title, when: span(v.start_at, v.end_at) })
       case 'order.transmitted':

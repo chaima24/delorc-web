@@ -1,0 +1,202 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bulk planning</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.side { width: 300px; flex-shrink: 0; background: var(--paper); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.pro { border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: grab; background: var(--paper); }
+.pro small { display: block; color: var(--muted); font-size: 11.5px; } .pro .left { margin-inline-start: auto; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.pro.done { opacity: .5; } .pro.drag { border: 2px solid var(--ink); box-shadow: 0 14px 30px -12px rgba(15,31,28,.45); transform: rotate(-2deg); width: 250px; position: absolute; z-index: 5; }
+.seg-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.cal { background: var(--paper); border-radius: 24px; padding: 14px; }
+.grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dow { font-size: 12px; color: var(--muted); font-weight: 600; padding: 2px 6px; }
+.day { min-height: 92px; border: 1px solid var(--line-soft); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; position: relative; }
+.day b { font-size: 12.5px; } .day.we { background: var(--mist); } .day.out { opacity: .35; } .day.today { border: 2px solid var(--ink); }
+.day.off { background: rgba(47,84,235,.07); } .day.hol { background: rgba(180,83,9,.07); } .day.drop { border: 2px dashed var(--ink); background: var(--signal-soft); }
+.ev { border-radius: 7px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ev.plan { background: rgba(47,84,235,.1); color: var(--cobalt); } .ev.done { background: #E2F4E8; color: #0F7A3D; } .ev.late { background: rgba(180,83,9,.12); color: var(--amber); }
+.ev.note { background: transparent; color: var(--muted); font-weight: 400; padding: 0 2px; } .ev.after { border: 1px dashed var(--cobalt); }
+.more { color: var(--muted); padding: 0 2px; }
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; } .wk .day { min-height: 380px; font-size: 12px; } .wk .ev { white-space: normal; padding: 5px 7px; } .wk .ev small { display: block; font-weight: 400; opacity: .8; }
+.hours { display: grid; grid-template-columns: 56px 1fr; font-size: 12px; } .hours .h { color: var(--muted); padding: 6px 4px; border-top: 1px solid var(--line-soft); height: 44px; } .hours .slot { border-top: 1px solid var(--line-soft); height: 44px; padding: 3px; display: flex; gap: 6px; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; }
+.why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); } .why.warn { background: rgba(180, 83, 9, .08); color: var(--amber); }
+.dialog { width: 400px; background: var(--paper); border-radius: 20px; box-shadow: 0 30px 80px -30px rgba(15, 31, 28, .5); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.dialog h3 { margin: 0; font-size: 16px; } .dialog .acts { display: flex; gap: 8px; justify-content: flex-end; }
+.toast { position: absolute; bottom: 22px; inset-inline-end: 28px; background: var(--ink); color: var(--mist); border-radius: 14px; padding: 10px 14px; font-size: 13px; }
+.sec { background: var(--paper); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+
+.check.on { background: var(--ink); border-color: var(--ink); position: relative; } .check.on::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--signal); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pro.sel { border-color: var(--ink); background: var(--signal-soft); } .pro .check { flex-shrink: 0; }
+.tabs3 { display: flex; background: var(--line-soft); border-radius: 12px; padding: 4px; gap: 4px; } .tabs3 span { flex: 1; text-align: center; padding: 6px 8px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--body); } .tabs3 span.on { background: var(--paper); color: var(--ink); }
+.tour { border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; font-size: 13px; display: flex; align-items: center; gap: 10px; cursor: grab; background: var(--paper); } .tour small { display: block; color: var(--muted); font-size: 11.5px; } .tour.sel { border-color: var(--ink); background: var(--signal-soft); }
+.bar { background: var(--ink); color: var(--mist); border-radius: 14px; padding: 9px 12px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.pv { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; } .pv .h { width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; } .pv small { color: var(--muted); } .pv .w { margin-inline-start: auto; font-size: 11.5px; white-space: nowrap; }
+.pv.no { opacity: .75; } .pv.no strong { text-decoration: line-through; font-weight: 500; }
+.cnt3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .cnt3 div { border-radius: 14px; padding: 9px 11px; background: var(--mist); font-size: 12px; display: flex; flex-direction: column; } .cnt3 b { font-size: 22px; font-family: 'Bricolage Grotesque', sans-serif; color: var(--ink); } .cnt3 .ok { background: var(--signal-soft); } .cnt3 .amber { background: rgba(180,83,9,.08); }
+.amber { color: var(--amber); } .brick { color: var(--brick); }
+.ord { width: 22px; height: 22px; border-radius: 99px; background: var(--line-soft); font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.grip { color: #9FB0AA; letter-spacing: -2px; cursor: grab; }
+.field { display: flex; flex-direction: column; gap: 6px; } .field > span { font-size: 13px; font-weight: 600; }
+.bellrow { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; align-items: flex-start; } .bellrow .t { margin-inline-start: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.day { min-height: 74px; } .ev.new { background: var(--signal-soft); color: var(--ink); border: 1px solid #b9d94a; }
+.setrow { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); } .setrow > div { flex: 1; } .setrow small { display: block; color: var(--muted); font-size: 12.5px; }
+.ev.memo { background: transparent; color: var(--muted); font-weight: 400; padding: 0 2px; }
+</style></head><body>
+<p class="caption"><strong>Amélioration 24 : planifier plusieurs visites d'un coup, proposition.</strong> Dans le calendrier de planification, on coche plusieurs professionnels de santé, ou on prend une tournée enregistrée, et on les dépose sur un jour : un aperçu, puis les visites sont planifiées. Exemple : Karim Saadi (VM) prépare décembre 2026 ; sa tournée « Rouiba centre » a 12 professionnels. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Décidé le 26 nov.</b> : plusieurs professionnels sur <b>un</b> jour (pas de répartition sur plusieurs jours) ; des <b>tournées enregistrées</b>, nommées et ordonnées, réutilisables ; un aperçu avant d'écrire, puis on planifie ce qui peut l'être et on liste le reste avec sa raison ; une tournée se construit depuis le cycle, un professionnel sorti du cycle est sauté sans bloquer ; un professionnel qui a déjà toutes ses visites est planifié avec un avertissement ; une heure de début et un pas, facultatifs, proposés depuis deux réglages du laboratoire ; le week-end est dit dans l'aperçu, une seule confirmation ; les tournées sont au délégué, son responsable peut les déposer sans les modifier ; une ligne de cloche groupée quand un responsable planifie pour un délégué.</li>
+  <li><b>Proposé, à confirmer :</b>
+    <ul>
+      <li><b>où</b> : dans Visites › Planning. La liste de gauche a deux onglets, « Professionnels » (avec des cases à cocher) et « Tournées » ; on dépose la sélection ou une tournée sur un jour, ou on clique « Planifier le… » et on choisit le jour ;</li>
+      <li>l'aperçu et l'éditeur de tournée sont des <b>panneaux latéraux</b> à droite ; le calendrier reste visible ;</li>
+      <li><b>jour refusé en entier</b> (rien n'est planifié) : jour férié, jour pris par une activité d'une journée, cycle pas encore ouvert à la planification, plan fermé si le laboratoire ne permet pas de planifier après le délai ;</li>
+      <li><b>visite sautée</b>, avec sa raison : déjà une visite ce jour-là chez ce professionnel · maximum de médecins du jour atteint (les médecins au-delà sont sautés, dans l'ordre de la liste ; pharmacies non comptées) · n'est plus dans le cycle (tournée) ;</li>
+      <li><b>avertissement</b>, sans sauter : a déjà toutes ses visites du cycle ; le délégué peut décocher une ligne dans l'aperçu avant de confirmer ;</li>
+      <li><b>heures</b> : la première visite prend l'heure de début, chaque suivante ajoute le pas, dans l'ordre de la liste ; une visite sautée ne laisse pas de trou ; heure de début vide = visites sans heure ;</li>
+      <li><b>tournée</b> : un nom (unique pour le délégué), des professionnels de son cycle dans l'ordre de visite, 50 au plus ; créée depuis une sélection cochée (« Enregistrer comme tournée ») ou depuis l'onglet ; elle n'appartient pas à un cycle et sert de mois en mois ; « Tournées » montre combien de ses professionnels sont encore dans le cycle affiché ;</li>
+      <li>après le délai de planification, quand le laboratoire le permet, les visites sont marquées « ajoutées après le délai », comme aujourd'hui ;</li>
+      <li>les visites créées sont des visites planifiées ordinaires : elles partent à l'approbation avec le plan du mois, se déplacent et s'annulent une par une ;</li>
+      <li>cloche : une ligne groupée pour le délégué quand <b>un autre</b> planifie pour lui à partir de 2 visites ; pour une seule, la ligne actuelle ;</li>
+      <li>deux réglages dans Studio › Visites : heure de début proposée (09:00) et pas entre deux visites (30 min) ;</li>
+      <li>non prévu : répartir sur plusieurs jours, partager ou copier une tournée entre délégués, annuler toute une journée d'un coup.</li>
+    </ul>
+  </li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  plus: svg('M12 5v14M5 12h14'), minus: svg('M5 12h14'), check: svg('M5 12l5 5L20 7'), x: svg('M18 6L6 18M6 6l12 12'),
+  clock: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3'),
+  userPlus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4-4h4'),
+  userMinus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4c.348 0 .686.045 1.009.128M16 19h6'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  send: svg('M10 14L21 3M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z'),
+  calendar: svg('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12-4v4M8 3v4m-4 4h16', 18),
+  bell: svg('M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1', 20),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const frame = (rail, who, initials, inner, extra = '', h = 680) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center'>${rail}</span></nav>
+<div class='main' style='min-width:0'><div class='topbar'><span class='iconbtn'>⇥</span><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span class='hint' style='margin-inline-start:auto;display:flex;align-items:center;gap:10px'>${I.bell}${who}</span><span class='avatar'>${initials}</span></div>
+<div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'>${inner}</div></div>${extra}</div>`
+// The real DlRecordPanel: a 440 px rounded card in the page's row, beside the list, under the top bar.
+const sheet = (title, hint, body, foot) => `<aside style='width:440px;flex-shrink:0;align-self:flex-start;background:var(--paper);border-radius:24px;overflow:hidden;display:flex;flex-direction:column'><header style='display:flex;gap:12px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line-soft)'><div style='flex:1;min-width:0'><h2 class='display' style='font-size:22px;line-height:1.15;margin:0'>${title}</h2><div class='hint' style='margin-top:4px'>${hint}</div></div><span class='iconbtn'>${I.x}</span></header><div style='padding:20px 24px;display:flex;flex-direction:column;gap:16px;font-size:14px'>${body}</div><footer style='display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--line-soft)'>${foot}</footer></aside>`
+const dialog = (title, body, foot, w = 480) => `<div class='dialog'><div class='rec' style='width:${w}px'><strong style='font-size:17px'>${title}</strong>${body}<div style='display:flex;gap:8px'>${foot}</div></div></div>`
+
+I.route = svg('M3 19a2 2 0 1 0 4 0a2 2 0 0 0-4 0M19 7a2 2 0 1 0 0-4a2 2 0 0 0 0 4M11 19h5.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H13')
+I.save = svg('M6 4h10l4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M10 14a2 2 0 1 0 4 0a2 2 0 1 0-4 0M14 4v4H8V4')
+I.pencil = svg('M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zM13.5 6.5l4 4')
+I.trash = svg('M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3')
+const SEG = { A: '#3DBE6A', B: '#2F54EB', C: '#9AA9A4' }
+const dot = s => `<i class='seg-dot' style='background:${SEG[s]}'></i>`
+const chk = (on = false) => `<span class='check ${on ? 'on' : ''}'></span>`
+const KARIM = ['Karim Saadi · VM', 'KS'], NADIA = ['Nadia Amrani · superviseure', 'NA']
+const nav = `<nav class='ws-nav'><a>Visites</a><a class='on'>Planning</a><a>Plans à approuver</a></nav>`
+const head = (who = '') => `<div style='display:flex;align-items:center;gap:12px'><div><div class='crumbs'>Visites › Planning</div><h1 class='title display' style='font-size:26px;margin:0'>Décembre 2026</h1></div>${who}<span style='margin-inline-start:auto;display:flex;gap:6px'><span class='btn sm outline'>‹</span><span class='btn sm outline'>Aujourd'hui</span><span class='btn sm outline'>›</span></span></div>`
+
+// The side list
+const PROS = [
+  ['Dr Nora Saidi', 'Cardiologie · Rouiba', 'A', 'reste 2 sur 3'], ['Dr Yacine Belkacem', 'Cardiologie · Rouiba', 'A', 'reste 3 sur 3'], ['Dr Lina Kaci', 'Cardiologie · Rouiba', 'B', 'reste 0 sur 2'],
+  ['Pharmacie El Amel', 'Pharmacie · Rouiba', 'B', 'reste 2 sur 2'], ['Dr Mourad Bouzid', 'Méd. générale · Rouiba', 'C', 'reste 1 sur 1'], ['Dr Imene Cherif', 'Cardiologie · Reghaïa', 'B', 'reste 2 sur 2'],
+  ['Dr Samir Touati', 'Cardiologie · Reghaïa', 'B', 'reste 2 sur 2'], ['Pharmacie Ibn Sina', 'Pharmacie · Dar El Beïda', 'A', 'reste 1 sur 1'],
+]
+const proRow = ([n, s, g, left], on) => `<div class='pro ${on ? 'sel' : ''}'>${chk(on)}${dot(g)}<span><b>${n}</b><small>${s}</small></span><span class='left' style='color:${left.startsWith('reste 0') ? 'var(--muted)' : 'var(--ink)'}'>${left}</span></div>`
+const sidePros = (sel = 0, bar = true) => `<aside class='side'><div class='tabs3'><span class='on'>Professionnels</span><span>Tournées · 9</span></div>
+<div class='input muted' style='height:36px;font-size:13px'>Rechercher…</div>
+${sel && bar ? `<div class='bar'><b>${sel} cochés</b><span style='margin-inline-start:auto;display:flex;gap:6px'><span class='iconbtn' style='width:30px;height:30px;background:transparent;border-color:rgba(255,255,255,.3);color:var(--mist)' title='Enregistrer comme tournée'>${I.save}</span><span class='btn sm primary' style='height:30px'>Planifier le…</span></span></div>` : ''}
+${PROS.map((p, i) => proRow(p, i < sel)).join('')}<div class='hint'>… 210 autres</div></aside>`
+const TOURS = [['Rouiba centre', 12, '12 dans le cycle'], ['Reghaïa cardiologues', 8, '8 dans le cycle'], ['Dar El Beïda pharmacies', 14, '13 dans le cycle · 1 sorti'], ['Journée type Bab Ezzouar', 11, '11 dans le cycle'], ['Hôpitaux du jeudi', 6, '6 dans le cycle']]
+const sideTours = (sel = -1, own = true) => `<aside class='side'><div class='tabs3'><span>Professionnels</span><span class='on'>Tournées · 9</span></div>
+${own ? `<span class='btn sm outline' style='align-self:flex-start'>${I.plus} Nouvelle tournée</span>` : `<div class='why'>Les tournées de Karim Saadi. Vous pouvez les déposer sur un jour, pas les modifier.</div>`}
+${TOURS.map(([n, c, st], i) => `<div class='tour ${i === sel ? 'sel' : ''}'><span style='color:var(--body)'>${I.route}</span><span style='flex:1'><b>${n}</b><small>${c} professionnels · <span class='${st.includes('sorti') ? 'amber' : ''}'>${st}</span></small></span>${own ? `<span style='color:var(--muted)'>${I.pencil}</span>` : ''}</div>`).join('')}<div class='hint'>… 4 autres · glissez une tournée sur un jour</div></aside>`
+
+// The calendar: December 2026 starts on a Tuesday; the lab's week runs Sunday → Saturday, weekend Friday + Saturday.
+const DOW = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
+function cal(marks = {}, compact = false) {
+  const cells = []
+  for (let i = 0; i < 2; i++) cells.push(`<div class='day out'></div>`)
+  for (let d = 1; d <= 31; d++) {
+    const dow = (d + 1) % 7 // 1 Dec = Tue (2)
+    const m = marks[d] ?? {}
+    cells.push(`<div class='day ${dow >= 5 ? 'we' : ''} ${m.cls ?? ''}'><b>${d}</b>${m.html ?? ''}</div>`)
+  }
+  return `<div class='cal' style='flex:1;min-width:0'><div class='grid7' style='margin-bottom:6px'>${DOW.map(d => `<div class='dow'>${d}</div>`).join('')}</div><div class='grid7'>${cells.join('')}</div></div>`
+}
+const ev = (t, c = 'plan') => `<div class='ev ${c}'>${t}</div>`
+const BASE = { 3: { html: ev('Dr Kaci') + ev('Dr Saidi') }, 8: { cls: 'hol', html: ev('Jour férié', 'memo') }, 9: { cls: 'off', html: ev('Formation', 'memo') }, 17: { html: ev('Dr Kaci') + ev('Ph. Ibn Sina') }, 14: { html: ev('5 visites') } }
+const page = (side, marks, panel = '', who = '') => `${side}<div class='col'>${nav}${head(who)}${cal({ ...BASE, ...marks })}</div>${panel}`
+
+// 2. The preview
+const hours = `<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'><label class='field'><span>Heure de début</span><div class='input'>09:00<span class='muted' style='margin-inline-start:auto'>✕</span></div></label><label class='field'><span>Toutes les</span><div class='input'>30 min<span style='margin-inline-start:auto'>▾</span></div></label></div><div class='hint'>Facultatif : videz l'heure de début pour planifier la journée sans heures.</div>`
+const line = (h, n, s, g, w = '', no = false, on = true) => `<div class='pv ${no ? 'no' : ''}'>${no ? `<span class='check' style='opacity:.3'></span>` : chk(on)}<span class='h'>${h}</span>${dot(g)}<span><strong>${n}</strong> <small>${s}</small></span>${w ? `<span class='w ${no ? 'brick' : 'amber'}'>${w}</span>` : ''}</div>`
+const LINES = [
+  ['09:00', 'Dr Nora Saidi', 'Cardiologie', 'A'], ['09:30', 'Dr Yacine Belkacem', 'Cardiologie', 'A'], ['10:00', 'Dr Lina Kaci', 'Cardiologie', 'B', 'déjà 2 visites sur 2'],
+  ['10:30', 'Pharmacie El Amel', 'Pharmacie', 'B'], ['11:00', 'Dr Mourad Bouzid', 'Méd. générale', 'C'], ['—', 'Dr Imene Cherif', 'Cardiologie', 'B', 'déjà planifiée ce jour-là', true],
+  ['11:30', 'Dr Samir Touati', 'Cardiologie', 'B'], ['12:00', 'Pharmacie Ibn Sina', 'Pharmacie', 'A'],
+]
+const preview = (title, hint, counts, lines, extra = '', btn = 'Planifier 7 visites') => sheet(title, hint, `
+<div class='cnt3'>${counts}</div>${hours}
+<div>${lines}</div>${extra}`, `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>${I.check} ${btn}</span>`)
+const pv1 = preview('Planifier le dimanche 6 déc.', '8 professionnels cochés', `<div class='ok'><b>7</b>seront planifiées</div><div class='amber'><b>1</b>avec un avertissement</div><div><b>1</b>sautée</div>`,
+  LINES.map(l => line(...l)).join(''), `<div class='hint'>Décochez une ligne pour ne pas la planifier. Canal : Face à face (par défaut).</div>`)
+
+// 3. Done
+const DONE = { 6: { cls: 'today', html: ev('09:00 Dr Saidi', 'new') + ev('09:30 Dr Belkacem', 'new') + `<span class='more'>+ 5 autres</span>` } }
+const toast = `<div class='toast'>7 visites planifiées le 6 déc. · 1 sautée (déjà planifiée ce jour-là)</div>`
+
+// 4. A day refused as a whole
+const refused = sheet('Planifier le mardi 8 déc.', '8 professionnels cochés', `
+<div class='why bad' style='display:flex;gap:8px'>${I.alert}<span><b>Rien ne peut être planifié ce jour-là.</b> Le 8 décembre est un jour férié du laboratoire.</span></div>
+<div class='hint'>Autres jours refusés en entier : un jour pris par une activité d'une journée (congé, formation), un cycle pas encore ouvert à la planification, un plan fermé quand le laboratoire ne permet pas de planifier après le délai.</div>`,
+  `<span class='btn ghost'>Fermer</span><span class='btn outline' style='margin-inline-start:auto'>Choisir un autre jour</span>`)
+
+// 5. Tour editor
+const TOUR = [['Dr Nora Saidi', 'Cardiologie · Rouiba', 'A'], ['Dr Yacine Belkacem', 'Cardiologie · Rouiba', 'A'], ['Dr Lina Kaci', 'Cardiologie · Rouiba', 'B'], ['Pharmacie El Amel', 'Pharmacie · Rouiba', 'B'], ['Dr Mourad Bouzid', 'Méd. générale · Rouiba', 'C']]
+const editor = sheet('Tournée', 'Karim Saadi · sert de mois en mois', `
+<label class='field'><span>Nom</span><div class='input'>Rouiba centre</div></label>
+<div><div style='display:flex;align-items:center;margin-bottom:4px'><strong style='font-size:13px'>Professionnels · 12</strong><span class='hint' style='margin-inline-start:auto'>dans l'ordre de visite · glissez pour changer</span></div>
+${TOUR.map(([n, s, g], i) => `<div class='pv'><span class='grip'>⋮⋮</span><span class='ord'>${i + 1}</span>${dot(g)}<span><strong>${n}</strong> <small>${s}</small></span><span class='w' style='color:var(--muted)'>${I.x}</span></div>`).join('')}
+<div class='hint' style='padding-top:6px'>… 7 autres</div></div>
+<label class='field'><span>Ajouter un professionnel de mon cycle</span><div class='input muted'>Rechercher…</div></label>`,
+  `<span class='btn ghost' style='color:var(--brick)'>${I.trash} Supprimer</span><span class='btn primary' style='margin-inline-start:auto'>Enregistrer</span>`)
+
+// 6. A tour onto a day
+const TL = [['09:00', 'Pharmacie Ibn Sina', 'Pharmacie', 'A'], ['09:30', 'Pharmacie Errahma', 'Pharmacie', 'B'], ['—', 'Pharmacie El Chifa', 'Pharmacie', 'B', 'n\'est plus dans votre cycle', true], ['10:00', 'Pharmacie Nour', 'Pharmacie', 'C'], ['10:30', 'Pharmacie El Baraka', 'Pharmacie', 'B']]
+const pv2 = preview('Planifier le vendredi 11 déc.', 'Tournée « Dar El Beïda pharmacies » · 14 professionnels', `<div class='ok'><b>13</b>seront planifiées</div><div><b>0</b>avec un avertissement</div><div><b>1</b>sautée</div>`,
+  TL.map(l => line(...l)).join('') + `<div class='hint' style='padding-top:6px'>… 9 autres</div>`,
+  `<div class='why warn' style='display:flex;gap:8px'>${I.alert}<span>Vendredi est un jour de week-end pour le laboratoire. Confirmer planifie quand même.</span></div>`, 'Planifier 13 visites')
+
+// 7. Manager
+const who = `<div class='input' style='height:36px;font-size:13px;width:230px'>Personne : Karim Saadi<span style='margin-inline-start:auto'>▾</span></div>`
+const bellRow = (text, t) => `<div class='bellrow'><span style='color:var(--body)'>${I.calendar}</span><span>${text}</span><span class='t'>${t}</span></div>`
+const bells = `<div style='display:grid;grid-template-columns:1fr 1fr;gap:20px;width:1440px;margin:0 28px 40px'>
+<div class='rec' style='background:var(--paper);border-radius:20px;padding:16px 20px'><strong>Cloche de Karim</strong>
+${bellRow('<b>Nadia Amrani</b> a planifié 8 visites pour vous le 13 déc.', 'il y a 2 min')}
+${bellRow('<b>Nadia Amrani</b> a planifié une visite chez Dr Kaci le 18 nov. à 10:00', '12 nov.')}
+<div class='hint' style='padding-top:8px'>Une ligne groupée à partir de 2 visites ; elle ouvre son calendrier sur ce jour. Pour une seule visite, la ligne d'aujourd'hui.</div></div>
+<div class='rec' style='background:var(--paper);border-radius:20px;padding:16px 20px'><strong>Studio › Visites › Réglages</strong>
+<div class='setrow'><div><b>Heure de début proposée</b><small>La première visite d'une planification groupée. Le délégué peut la changer ou la vider.</small></div><div class='input' style='width:110px;flex:none'>09:00</div></div>
+<div class='setrow'><div><b>Pas entre deux visites</b><small>Ajouté à chaque visite suivante, dans l'ordre de la liste.</small></div><div class='input' style='width:110px;flex:none'>30 min ▾</div></div>
+<div class='hint' style='padding-top:8px'>À côté des réglages existants : maximum de médecins par jour, canal par défaut, planification après le délai.</div></div></div>`
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Le calendrier de planification, avec des cases à cocher.</strong> Karim coche 8 professionnels dans la liste de gauche ; une barre propose « Planifier le… » et « Enregistrer comme tournée ». Il peut aussi glisser la sélection sur un jour. Un second onglet « Tournées » garde ses listes.`) + frame('Visites', ...KARIM, page(sidePros(8), { 6: { cls: 'drop' } }), '', 760),
+  label(2, `<strong>L'aperçu avant d'écrire</strong>, dans un panneau latéral. Trois nombres, les heures proposées (réglages du laboratoire, modifiables ou vidables), puis chaque visite avec son heure. Un avertissement n'empêche pas ; une visite sautée dit pourquoi ; on peut décocher une ligne.`) + frame('Visites', ...KARIM, page(sidePros(8, false), { 6: { cls: 'drop' } }, pv1), '', 960),
+  label(3, `<strong>Après « Planifier ».</strong> Les visites sont dans le calendrier avec leur heure ; un message dit ce qui a été fait et ce qui a été sauté.`) + frame('Visites', ...KARIM, page(sidePros(0), DONE), toast, 700),
+  label(4, `<strong>Un jour refusé en entier.</strong> Rien n'est planifié et la raison est dite.`) + frame('Visites', ...KARIM, page(sidePros(8, false), { 8: { cls: 'hol drop', html: ev('Jour férié', 'memo') } }, refused), '', 700),
+  label(5, `<strong>Les tournées.</strong> L'onglet liste les tournées du délégué, avec combien de leurs professionnels sont encore dans le cycle affiché. Le panneau donne un nom et l'ordre de visite.`) + frame('Visites', ...KARIM, page(sideTours(0), {}, editor), '', 820),
+  label(6, `<strong>Une tournée déposée sur un jour.</strong> Même aperçu : la pharmacie sortie du cycle est sautée sans bloquer, et le week-end est dit une fois.`) + frame('Visites', ...KARIM, page(sideTours(2), { 11: { cls: 'we drop' } }, pv2), '', 860),
+  label(7, `<strong>Le responsable planifie pour un délégué.</strong> Nadia choisit Karim dans « Personne » : elle voit ses tournées et peut en déposer une, sans les modifier. Karim reçoit une ligne groupée. À droite, les deux nouveaux réglages.`) + frame('Visites', ...NADIA, page(sideTours(-1, false), { 13: { cls: 'drop' } }, '', who), '', 700) + bells,
+].join('')
+</script></body></html>

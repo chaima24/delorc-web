@@ -5,7 +5,7 @@ import { client } from '@/api/client'
 export type NotificationCategory = 'expenses' | 'visits' | 'activities' | 'orders' | 'coaching' | 'professionals' | 'events' | 'competitive' | 'campaigns' | 'complaints' | 'surveys' | 'cycles'
 export type NotificationEvent =
   | 'expense.approved' | 'expense.refused'
-  | 'visit_plan.sent' | 'visit_plan.approved' | 'visit_plan.refused' | 'visit.rejected' | 'visit.planned_by_manager'
+  | 'visit_plan.sent' | 'visit_plan.approved' | 'visit_plan.refused' | 'visit.rejected' | 'visit.planned_by_manager' | 'visit.day_planned_by_manager'
   | 'activity.added'
   | 'order.transmitted' | 'order.validated' | 'order.cancelled' | 'order.reopened'
   | 'coaching.planned' | 'coaching.moved' | 'coaching.cancelled' | 'coaching.validated' | 'coaching.accepted' | 'coaching.refused'

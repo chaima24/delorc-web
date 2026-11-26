@@ -25,7 +25,9 @@ const canEdit = computed(() => auth.can('calendar.update'))
 const loading = ref(true)
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
-const form = reactive({ max: '', planAfter: 'yes', canal: null as number | null, addAfter: 'no', approval: 'no' })
+const form = reactive({ max: '', planAfter: 'yes', canal: null as number | null, addAfter: 'no', approval: 'no', bulkStart: '09:00', bulkStep: 30 as number | string })
+const STEPS = [10, 15, 20, 30, 45, 60, 90]
+const stepOptions = computed(() => STEPS.map(value => ({ value, label: t('visits.bulk.minutes', { n: value }) })))
 const canals = ref<{ value: number; label: string }[]>([])
 const yesNo = (yes: string, no: string) => [{ value: 'yes', label: t(yes) }, { value: 'no', label: t(no) }]
 const canalModel = computed({ get: () => form.canal, set: value => { form.canal = value == null ? null : Number(value) } })
@@ -37,6 +39,7 @@ async function load() {
     Object.assign(form, {
       max: settings.max_doctors_per_day == null ? '' : String(settings.max_doctors_per_day),
       planAfter: settings.plan_after_deadline ? 'yes' : 'no', canal: settings.default_canal_id, addAfter: settings.add_after_delay ? 'yes' : 'no', approval: settings.plan_approval ? 'yes' : 'no',
+      bulkStart: settings.bulk_start_time ?? '', bulkStep: settings.bulk_step_minutes,
     })
   }
   loading.value = false
@@ -51,6 +54,7 @@ async function save() {
     await saveVisitSettings({
       max_doctors_per_day: form.max === '' ? null : Number(form.max), plan_after_deadline: form.planAfter === 'yes',
       default_canal_id: form.canal, add_after_delay: form.addAfter === 'yes', plan_approval: form.approval === 'yes',
+      bulk_start_time: form.bulkStart.trim() || null, bulk_step_minutes: Number(form.bulkStep),
     })
     toast.success(t('studio.list.toast.saved'))
   }
@@ -93,6 +97,15 @@ async function save() {
         <h2 class="text-base font-semibold">{{ t('visits.settings.approval') }}</h2>
         <p class="text-[13px] text-dl-muted">{{ t('visits.settings.approvalHint') }}</p>
         <DlSegmented v-model="form.approval" :label="t('visits.settings.approval')" :items="yesNo('visits.people.yes', 'visits.people.no')" class="self-start" :class="!canEdit && 'pointer-events-none opacity-60'" />
+      </section>
+      <section class="flex flex-col gap-2 rounded-3xl bg-dl-paper p-4 md:p-5">
+        <h2 class="text-base font-semibold">{{ t('visits.settings.bulk') }}</h2>
+        <p class="text-[13px] text-dl-muted">{{ t('visits.settings.bulkHint') }}</p>
+        <div class="flex flex-wrap gap-3">
+          <div class="w-36"><DlInput v-model="form.bulkStart" type="time" :label="t('visits.bulk.start')" :error="errors.bulk_start_time" :disabled="!canEdit" /></div>
+          <div class="w-36"><DlSelect v-model="form.bulkStep" :label="t('visits.bulk.step')" :options="stepOptions" :disabled="!canEdit" /></div>
+        </div>
+        <span v-if="errors.bulk_step_minutes" class="text-xs text-dl-rejected">{{ errors.bulk_step_minutes }}</span>
       </section>
       <p class="text-xs text-dl-muted">{{ t('visits.settings.rulesHint') }}</p>
       <DlButton v-if="canEdit" type="submit" variant="dark" class="self-start" :loading="saving">{{ t('common.actions.save') }}</DlButton>
