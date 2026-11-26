@@ -112,6 +112,8 @@ const filtered = computed(() => !!search.value || filters.state !== ALL || filte
 const open = ref(false)
 const selected = ref<Consent | null>(null)
 const asking = ref(false)
+// A bell line opens a consent (`?open=12`, docs/api/consent-receipt.md).
+if (Number(route.query.open)) show(Number(route.query.open))
 async function show(id: number) {
   try {
     const full = await fetchConsent(id)

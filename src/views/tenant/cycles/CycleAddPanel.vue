@@ -80,7 +80,8 @@ const outside = computed(() => [...picked.value.values()].some(row => !row.in_te
 
 function toggle(row: AvailableProfessional) {
   const next = new Map(picked.value)
-  next.has(row.id) ? next.delete(row.id) : next.set(row.id, row)
+  if (next.has(row.id)) next.delete(row.id)
+  else next.set(row.id, row)
   picked.value = next
 }
 

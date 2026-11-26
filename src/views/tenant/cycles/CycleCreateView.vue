@@ -95,7 +95,8 @@ function toggle(person: CycleCandidate) {
   if (person.blocked) return
   touched.value = true
   const next = new Set(picked.value)
-  next.has(person.id) ? next.delete(person.id) : next.add(person.id)
+  if (next.has(person.id)) next.delete(person.id)
+  else next.add(person.id)
   picked.value = next
 }
 const possible = computed(() => people.value.filter(person => !person.blocked))
@@ -103,7 +104,10 @@ const allPicked = computed(() => possible.value.length > 0 && possible.value.eve
 function toggleAll() {
   touched.value = true
   const next = new Set(picked.value)
-  for (const person of possible.value) allPicked.value ? next.delete(person.id) : next.add(person.id)
+  for (const person of possible.value) {
+    if (allPicked.value) next.delete(person.id)
+    else next.add(person.id)
+  }
   picked.value = next
 }
 const blockedCount = computed(() => people.value.filter(person => person.blocked).length)

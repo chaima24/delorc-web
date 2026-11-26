@@ -11,6 +11,7 @@ export type NotificationEvent =
   | 'coaching.planned' | 'coaching.moved' | 'coaching.cancelled' | 'coaching.validated' | 'coaching.accepted' | 'coaching.refused'
   | 'hcp_proposal.sent' | 'hcp_proposal.approved' | 'hcp_proposal.refused'
   | 'hcp_correction.sent' | 'hcp_correction.accepted' | 'hcp_correction.refused'
+  | 'consent.changed'
   | 'event.proposed' | 'event.validated' | 'event.refused' | 'event.participant_added' | 'event.participant_removed' | 'event.moved'
   | 'competitive.sent' | 'competitive.processed'
   | 'campaign_message.ready' | 'campaign_message.approved' | 'campaign_message.returned'
@@ -36,6 +37,7 @@ export type NotificationTarget =
   | { kind: 'coaching_session'; id: number }
   | { kind: 'hcp_requests' }
   | { kind: 'hcp_corrections' }
+  | { kind: 'consent'; id: number }
   | { kind: 'hcp'; id: number }
   | { kind: 'my_proposals' }
   | { kind: 'event'; id: number }
@@ -51,7 +53,8 @@ export interface LabNotification {
   id: string
   event: NotificationEvent
   category: NotificationCategory
-  actor: { id: number; name: string }
+  /** Null when someone who is not a user acted (a professional changing their consent). */
+  actor: { id: number; name: string } | null
   /** What the sentence shows: a date, a reason, a name… (see the contract, per event). */
   values: Record<string, string | number | null>
   target: NotificationTarget

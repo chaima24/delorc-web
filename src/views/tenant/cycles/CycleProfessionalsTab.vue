@@ -138,7 +138,8 @@ async function remove(targetIds: number[]) {
 
 function toggle(id: number) {
   const next = new Set(picked.value)
-  next.has(id) ? next.delete(id) : next.add(id)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
   picked.value = next
 }
 const allPicked = computed(() => rows.value.length > 0 && rows.value.every(row => picked.value.has(row.id)))

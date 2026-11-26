@@ -1,0 +1,161 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Consent receipt and change</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.ws-nav a i { font-style: normal; background: rgba(255,255,255,.14); border-radius: 99px; padding: 1px 7px; font-size: 11.5px; } .ws-nav a.on i { background: rgba(15,31,28,.12); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rec { background: var(--paper); border-radius: 20px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); } .why.amber { background: rgba(180, 83, 9, .08); color: var(--amber); }
+.why svg { flex-shrink: 0; margin-top: 1px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.tabs2 { display: flex; gap: 4px; border-bottom: 1px solid var(--line); } .tabs2 span { padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--muted); } .tabs2 span.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.seg { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; color: #0F1F1C; }
+.muted { color: var(--muted); } .err { font-size: 12px; color: var(--brick); } .input.bad { border-color: var(--brick); }
+.check.on { background: var(--ink); border-color: var(--ink); position: relative; } .check.on::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--signal); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.bulk { background: var(--ink); color: var(--mist); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.bulk .btn.outline { background: transparent; color: var(--mist); border-color: rgba(255,255,255,.3); }
+.filters { display: flex; gap: 8px; align-items: center; } .filters .input { height: 36px; font-size: 13px; border-radius: 10px; }
+.hist { display: flex; gap: 10px; font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); } .hist i { font-style: normal; color: var(--muted); width: 110px; flex-shrink: 0; }
+.dialog { position: absolute; inset: 0; background: rgba(15,31,28,.25); display: flex; align-items: center; justify-content: center; z-index: 6; }
+.area { min-height: 76px; align-items: flex-start; padding-top: 10px; height: auto; }
+.bellrow { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; align-items: flex-start; } .bellrow .t { margin-inline-start: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; font-size: 13.5px; } .kv > i { font-style: normal; color: var(--muted); }
+.btn svg, .chip svg, .kind svg { flex-shrink: 0; }
+
+.pub { width: 390px; min-height: 620px; background: var(--paper); border-radius: 36px; border: 10px solid var(--ink); overflow: hidden; display: flex; flex-direction: column; flex-shrink: 0; }
+.pub .top { background: var(--ink); color: var(--mist); padding: 18px 20px; display: flex; align-items: center; gap: 10px; }
+.pub .body { padding: 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; font-size: 14px; }
+.pub .text { background: var(--mist); border-radius: 16px; padding: 14px; font-size: 14px; line-height: 1.5; color: var(--body); }
+.mail { width: 560px; background: var(--paper); border-radius: 20px; overflow: hidden; border: 1px solid var(--line); flex-shrink: 0; }
+.mail .hd { padding: 14px 18px; border-bottom: 1px solid var(--line-soft); font-size: 13px; display: grid; grid-template-columns: 54px 1fr; gap: 4px 10px; } .mail .hd i { font-style: normal; color: var(--muted); }
+.mail .bd { padding: 22px 26px; font-size: 14.5px; line-height: 1.55; color: var(--body); display: flex; flex-direction: column; gap: 12px; }
+.mail .box { background: var(--mist); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; font-size: 13.5px; } .mail .box i { font-style: normal; color: var(--muted); }
+.mail .cta { align-self: flex-start; background: var(--ink); color: var(--mist); border-radius: 12px; padding: 11px 18px; font-weight: 600; font-size: 14px; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 10px; }
+.state.ok { background: var(--signal-soft); color: var(--ink); } .state.no { background: rgba(192,54,44,.1); color: var(--brick); } .state.wait { background: rgba(180,83,9,.1); color: var(--amber); }
+.row2 { display: flex; gap: 28px; width: 1440px; margin: 0 28px 40px; align-items: flex-start; }
+.code6 { display: flex; gap: 8px; } .code6 span { width: 44px; height: 52px; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+.seg2 { display: flex; background: var(--line-soft); border-radius: 12px; padding: 4px; gap: 4px; } .seg2 span { flex: 1; text-align: center; padding: 8px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--body); } .seg2 span.on { background: var(--paper); color: var(--ink); }
+.tl { display: flex; flex-direction: column; } .tl div { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 8px 0; font-size: 13px; } .tl b { font-weight: 600; } .tl small { display: block; color: var(--muted); font-size: 12px; }
+.tl .d { width: 10px; height: 10px; border-radius: 99px; margin-top: 4px; }
+</style></head><body>
+<p class="caption"><strong>Amélioration 25 : reçu du consentement et changement de réponse, proposition.</strong> Après sa réponse, le professionnel de santé reçoit un reçu par e-mail avec un lien ; ce lien lui permet de changer sa réponse plus tard (retirer un oui, ou dire oui après un non), avec un nouveau code. Exemple : Dr Amel Cherif, laboratoire Demo Pharma, consentement demandé par Sara Haddad (VM). Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Décidé le 26 nov.</b> : un reçu après chaque réponse, oui ou non, quand on a une adresse e-mail ; le lien du reçu rouvre la page du consentement, où le professionnel change sa réponse dans les deux sens ; un nouveau code à 6 chiffres pour changer ; le lien marche toujours ; retirer marque aussi le professionnel « désinscrit » des e-mails de campagne (dire oui l'efface, comme aujourd'hui) ; le délégué qui a demandé reçoit une ligne de cloche ; un nouveau reçu à chaque changement ; quota d'e-mails atteint : la réponse est enregistrée, le reçu n'est pas envoyé et la page donne le lien ; un seul consentement par professionnel, avec l'historique de chaque changement.</li>
+  <li><b>Proposé, à confirmer :</b>
+    <ul>
+      <li><b>le lien du reçu est le même lien</b> que celui du consentement (rien de nouveau à garder) ; il continue de marcher après la réponse, pour la changer ;</li>
+      <li>le reçu part à l'adresse confirmée dans la réponse, sinon à celle de la fiche ; sans adresse, pas de reçu (la page le dit et montre le lien) ;</li>
+      <li>le reçu dit : le laboratoire, la réponse et sa date, la façon d'être contacté (après un oui), l'adresse et le téléphone confirmés, et le lien ; ses textes sont dans les langues du laboratoire, comme l'e-mail du lien ;</li>
+      <li>changer redemande la façon d'être contacté (après un oui) et la signature reste facultative ; le code part au même endroit que la première fois ;</li>
+      <li>un consentement <b>désactivé par le laboratoire</b> ne peut plus être changé par le lien : la page le dit (comme aujourd'hui) ;</li>
+      <li>quand le délégué redemande un consentement à un professionnel qui a déjà répondu, l'ancien est désactivé et un nouveau lien est créé (règle d'aujourd'hui pour un lien en attente, étendue) ;</li>
+      <li>l'historique garde chaque réponse : date, oui ou non, par qui (le professionnel par son code, ou le laboratoire qui désactive), la façon d'être contacté, l'appareil ; affiché dans le panneau du consentement ;</li>
+      <li>la ligne de cloche va au délégué qui a demandé le consentement, seulement quand la réponse <b>change</b> (pas à la première réponse) ; un interrupteur dans Studio › Notifications, groupe « Professionnels » ;</li>
+      <li>non prévu : corrections de la fiche depuis le formulaire de consentement, copie PDF du consentement.</li>
+    </ul>
+  </li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  plus: svg('M12 5v14M5 12h14'), minus: svg('M5 12h14'), check: svg('M5 12l5 5L20 7'), x: svg('M18 6L6 18M6 6l12 12'),
+  clock: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3'),
+  userPlus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4-4h4'),
+  userMinus: svg('M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4c.348 0 .686.045 1.009.128M16 19h6'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  send: svg('M10 14L21 3M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z'),
+  calendar: svg('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12-4v4M8 3v4m-4 4h16', 18),
+  bell: svg('M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1', 20),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const frame = (rail, who, initials, inner, extra = '', h = 680) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center'>${rail}</span></nav>
+<div class='main' style='min-width:0'><div class='topbar'><span class='iconbtn'>⇥</span><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span class='hint' style='margin-inline-start:auto;display:flex;align-items:center;gap:10px'>${I.bell}${who}</span><span class='avatar'>${initials}</span></div>
+<div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'>${inner}</div></div>${extra}</div>`
+// The real DlRecordPanel: a 440 px rounded card in the page's row, beside the list, under the top bar.
+const sheet = (title, hint, body, foot) => `<aside style='width:440px;flex-shrink:0;align-self:flex-start;background:var(--paper);border-radius:24px;overflow:hidden;display:flex;flex-direction:column'><header style='display:flex;gap:12px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line-soft)'><div style='flex:1;min-width:0'><h2 class='display' style='font-size:22px;line-height:1.15;margin:0'>${title}</h2><div class='hint' style='margin-top:4px'>${hint}</div></div><span class='iconbtn'>${I.x}</span></header><div style='padding:20px 24px;display:flex;flex-direction:column;gap:16px;font-size:14px'>${body}</div><footer style='display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--line-soft)'>${foot}</footer></aside>`
+const dialog = (title, body, foot, w = 480) => `<div class='dialog'><div class='rec' style='width:${w}px'><strong style='font-size:17px'>${title}</strong>${body}<div style='display:flex;gap:8px'>${foot}</div></div></div>`
+
+const logoS = `<svg width='30' height='30' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const pub = inner => `<div class='pub'><div class='top'>${logoS}<strong style='flex:1'>Demo Pharma</strong><span style='font-size:12px;color:var(--on-ink-muted)'>FR · EN · ع</span></div><div class='body'>${inner}</div></div>`
+const mail = (subject, inner) => `<div class='mail'><div class='hd'><i>De</i><span>Demo Pharma &lt;no-reply@demo…&gt;</span><i>À</i><span>a.cherif@mail.dz</span><i>Objet</i><b>${subject}</b></div><div class='bd'>${inner}</div></div>`
+const LINK = 'demo.delorc.app/consent/k3P9…x2Q'
+const note = text => `<div class='hint' style='font-size:12.5px'>${text}</div>`
+
+// 1. Receipts
+const yesMail = mail('Votre consentement est enregistré', `<p>Bonjour Dr Amel Cherif,</p><p>Demo Pharma a bien enregistré votre réponse.</p>
+<div class='box'><i>Réponse</i><b>Oui, j'accepte d'être contacté(e)</b><i>Le</i><span>3 décembre 2026 à 10:42</span><i>Par</i><span>E-mail</span><i>Adresse</i><span>a.cherif@mail.dz</span><i>Téléphone</i><span>0550 12 34 56</span></div>
+<p>Vous pouvez changer votre réponse à tout moment avec ce lien personnel :</p><span class='cta'>Voir ou changer ma réponse</span>
+${note(`Si le bouton ne marche pas : ${LINK} · Ne transférez pas cet e-mail : le lien est personnel.`)}`)
+const noMail = mail('Votre refus est enregistré', `<p>Bonjour Dr Karim Bouzid,</p><p>Demo Pharma a bien enregistré votre réponse.</p>
+<div class='box'><i>Réponse</i><b>Non, je n'accepte pas</b><i>Le</i><span>3 décembre 2026 à 11:05</span></div>
+<p>Demo Pharma ne vous contactera pas par e-mail ni par SMS. Si vous changez d'avis, ce lien vous permet de donner votre accord :</p><span class='cta'>Voir ou changer ma réponse</span>
+${note(`Si le bouton ne marche pas : ${LINK.replace('k3P9', 'Zt71')}`)}`)
+
+// 2. Page from the receipt
+const current = pub(`<h2 class='display' style='margin:0;font-size:23px'>Dr Amel Cherif,<br>votre réponse à Demo Pharma</h2>
+<div style='display:flex;align-items:center;gap:8px'><span class='state ok'>✓ Vous avez accepté</span><span class='hint'>le 3 déc. 2026</span></div>
+<div class='text'>Demo Pharma peut vous contacter par <b>e-mail</b> (a.cherif@mail.dz) au sujet de ses produits, études et événements. Vos coordonnées ne sont partagées avec personne d'autre.</div>
+<span class='btn outline' style='justify-content:center;height:50px'>Changer ma réponse</span>
+<span class='hint' style='text-align:center'>Delorc · ce lien est personnel</span>`)
+const change = pub(`<h2 class='display' style='margin:0;font-size:23px'>Changer ma réponse</h2>
+<div class='seg2'><span>Oui, j'accepte</span><span class='on'>Non, je retire mon accord</span></div>
+<div class='why'>Après le retrait, Demo Pharma ne vous contactera plus par e-mail ni par SMS, campagnes comprises. Vous pourrez redonner votre accord avec ce même lien.</div>
+<span class='btn primary' style='justify-content:center;height:50px'>Continuer</span><span class='btn ghost' style='justify-content:center'>Annuler</span>`)
+
+// 3. Code, then saved
+const code = pub(`<h2 class='display' style='margin:0;font-size:23px'>Prouvez que c'est vous</h2>
+<div class='hint' style='font-size:14px'>Un code à 6 chiffres vient d'être envoyé à <b>a.c••••••@mail.dz</b>.</div>
+<div class='seg2'><span class='on'>Par e-mail</span><span>Par SMS</span></div>
+<div class='code6'><span>4</span><span>8</span><span>1</span><span>2</span><span>0</span><span style='border-color:var(--ink)'></span></div>
+<span class='btn' style='justify-content:center;height:50px;background:var(--brick);color:#fff'>Retirer mon accord</span>
+<span class='hint' style='text-align:center'>Code valable 10 minutes · Renvoyer un code dans 52 s</span>`)
+const saved = pub(`<div style='display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:50px'><span style='width:64px;height:64px;border-radius:20px;background:var(--mist);display:flex;align-items:center;justify-content:center;font-size:28px'>✓</span>
+<h2 class='display' style='margin:0;font-size:23px'>C'est noté, Dr Cherif</h2><span class='hint' style='font-size:14px'>Votre accord est retiré depuis le 4 déc. 2026. Un reçu vient de partir à a.cherif@mail.dz.</span>
+<span class='state no'>✕ Vous n'acceptez pas</span><span class='btn ghost'>Changer ma réponse</span></div>`)
+const withdrawnMail = mail('Votre consentement est retiré', `<p>Bonjour Dr Amel Cherif,</p><p>Demo Pharma a bien enregistré le retrait de votre accord.</p>
+<div class='box'><i>Réponse</i><b>Non, je retire mon accord</b><i>Le</i><span>4 décembre 2026 à 09:15</span><i>Avant</i><span>Oui, depuis le 3 déc. 2026</span></div>
+<p>Demo Pharma ne vous contactera plus par e-mail ni par SMS. Vous pouvez redonner votre accord avec ce lien :</p><span class='cta'>Voir ou changer ma réponse</span>`)
+
+// 4. Quota reached
+const quota = pub(`<div style='display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:40px'><span style='width:64px;height:64px;border-radius:20px;background:var(--signal);display:flex;align-items:center;justify-content:center;font-size:28px'>✓</span>
+<h2 class='display' style='margin:0;font-size:23px'>Merci, Dr Cherif</h2><span class='hint' style='font-size:14px'>Votre réponse est enregistrée.</span></div>
+<div class='why amber' style='display:flex;flex-direction:column;gap:6px'><b>Le reçu n'a pas pu être envoyé.</b><span>Gardez ce lien pour voir ou changer votre réponse plus tard :</span><span style='font-family:monospace;font-size:12.5px;color:var(--ink);word-break:break-all'>https://${LINK}</span><span class='btn sm outline' style='align-self:flex-start'>Copier le lien</span></div>`)
+
+// 5. Lab side
+const panel = `<aside style='width:440px;flex-shrink:0;align-self:flex-start;background:var(--paper);border-radius:24px;overflow:hidden;display:flex;flex-direction:column'>
+<header style='display:flex;gap:12px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line-soft)'><div style='flex:1'><h2 class='display' style='font-size:22px;margin:0'>Dr Amel Cherif</h2><div style='display:flex;gap:8px;align-items:center;margin-top:6px'><span class='state no'>✕ Refusé</span><span class='hint'>depuis le 4 déc. 2026</span></div></div><span class='iconbtn'>${I.x}</span></header>
+<div style='padding:20px 24px;display:flex;flex-direction:column;gap:14px;font-size:13.5px'>
+<div class='kv'><i>Demandé par</i><span>Sara Haddad · 3 déc. 2026</span><i>Contact confirmé</i><span>a.cherif@mail.dz</span><i>Dernier reçu</i><span>4 déc. 09:15 · envoyé</span></div>
+<div><strong style='font-size:13px'>Historique</strong><div class='tl'>
+<div><span class='d' style='background:var(--brick)'></span><span><b>Retiré par le professionnel</b><small>4 déc. 2026 09:15 · code par e-mail · Chrome, Android · reçu envoyé</small></span></div>
+<div><span class='d' style='background:#3DBE6A'></span><span><b>Accepté · par e-mail</b><small>3 déc. 2026 10:42 · code par e-mail · Safari, iPhone · signé · reçu envoyé</small></span></div>
+<div><span class='d' style='background:var(--amber)'></span><span><b>Demandé par Sara Haddad</b><small>3 déc. 2026 10:35</small></span></div></div></div>
+<div class='why'>Dr Cherif est aussi désinscrit(e) des e-mails de campagne depuis le 4 déc. Le lien de son reçu permet de redonner l'accord.</div>
+<div class='why amber' style='display:block'>Exemple d'un autre consentement : <b>Reçu non envoyé</b> (quota d'e-mails du mois atteint) · 5 déc. 11:20</div></div>
+<footer style='display:flex;gap:8px;padding:16px 24px;border-top:1px solid var(--line-soft)'><span class='btn outline'>Désactiver</span></footer></aside>`
+const listBg = `<div class='col'><div><div class='crumbs'>Professionnels › Consentements</div><h1 class='title display' style='font-size:28px;margin:0'>Consentements</h1></div><div class='rec' style='background:var(--paper);border-radius:20px;padding:16px 20px'><div class='hint'>… la liste (inchangée) : Dr Amel Cherif passe dans l'onglet « Refusés »</div></div></div>`
+const bell = `<div class='rec' style='background:var(--paper);border-radius:20px;padding:16px 20px;width:560px'><strong>Cloche de Sara Haddad (déléguée qui a demandé)</strong>
+<div class='bellrow' style='display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:13.5px'><span>${svg('M6 4H5a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0V6a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0', 18)}</span><span><b>Dr Amel Cherif</b> a retiré son consentement</span><span style='margin-inline-start:auto;color:var(--muted);font-size:12px'>4 déc.</span></div>
+<div class='bellrow' style='display:flex;gap:10px;padding:10px 0;font-size:13.5px'><span>${svg('M6 4H5a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0V6a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0', 18)}</span><span><b>Dr Karim Bouzid</b> a donné son consentement</span><span style='margin-inline-start:auto;color:var(--muted);font-size:12px'>12 janv.</span></div>
+<div class='hint' style='padding-top:8px'>Seulement quand la réponse change. La première réponse se voit dans la liste, comme aujourd'hui.</div></div>`
+const frameLab = frame('Professionnels', 'Sara Haddad · VM', 'SH', listBg + panel, '', 640)
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Le reçu</strong>, envoyé après chaque réponse quand on a une adresse : après un oui (à gauche) et après un non (à droite). Il rappelle la réponse et donne le lien pour la changer.`) + `<div class='row2'>${yesMail}${noMail}</div>`,
+  label(2, `<strong>Le lien du reçu</strong> rouvre la page du consentement : la réponse actuelle et « Changer ma réponse ». Le professionnel choisit oui ou non.`) + `<div class='row2'>${current}${change}</div>`,
+  label(3, `<strong>Un nouveau code pour changer</strong>, comme la première fois, puis la réponse est enregistrée et un nouveau reçu part.`) + `<div class='row2'>${code}${saved}${withdrawnMail}</div>`,
+  label(4, `<strong>Quota d'e-mails du mois atteint</strong> : la réponse est enregistrée ; la page dit que le reçu n'est pas parti et donne le lien à garder.`) + `<div class='row2'>${quota}</div>`,
+  label(5, `<strong>Côté laboratoire</strong> : le panneau du consentement montre la réponse actuelle et l'historique de chaque changement, l'état du dernier reçu ; la déléguée qui a demandé reçoit une ligne quand la réponse change.`) + frameLab + `<div class='row2'>${bell}</div>`,
+].join('')
+</script></body></html>

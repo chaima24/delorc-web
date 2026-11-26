@@ -68,7 +68,8 @@ watchDebounced(search, load, 350)
 
 // The search select offers the rows found and not picked yet; what is typed is searched on the server.
 const options = computed(() => rows.value.filter(row => !model.value.includes(row.id)).map(row => ({ value: row.id, label: row.label, hint: row.hint })))
-const picked = computed({
+// The search select's value: always empty, a choice is added to the list (named apart from the `picked` prop).
+const adding = computed({
   get: () => null as number | null,
   set: value => { if (value != null) model.value = [...model.value, Number(value)] },
 })
@@ -85,7 +86,7 @@ function toggle(id: number) {
       <span class="font-normal text-dl-muted">{{ t('activities.linked.count', { count: model.length }, model.length) }}</span>
     </legend>
     <DlCombobox
-      v-model="picked"
+      v-model="adding"
       v-model:search="search"
       :label="t('activities.linked.search')"
       :placeholder="loading ? t('common.modal.loading') : t('activities.linked.search')"

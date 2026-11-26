@@ -1,12 +1,12 @@
 import type { HcpImportField, HcpImportProblem, HcpImportRow } from '@/api/tenant/hcps'
 
 /**
- * A Delego field a file column can go to. `first_name` / `last_name` are joined into the name
+ * A Delorc field a file column can go to. `first_name` / `last_name` are joined into the name
  * (old exports had them apart), `gps` is "lat,lng" in one cell.
  */
 export type ImportTarget = HcpImportField | 'first_name' | 'last_name' | 'gps'
 
-/** In the order shown in the "Delego field" lists and in the template. */
+/** In the order shown in the "Delorc field" lists and in the template. */
 export const IMPORT_TARGETS: ImportTarget[] = [
   'name', 'first_name', 'last_name', 'type', 'gender', 'speciality', 'hco', 'since', 'wilaya', 'commune', 'address',
   'gps', 'latitude', 'longitude', 'phone', 'email', 'fax', 'contacted_by', 'status', 'one_key_id', 'wkp_id',

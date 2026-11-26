@@ -18,6 +18,9 @@ import SignaturePad from './SignaturePad.vue'
 // Either answer sends a 6-digit code that proves it is them (nobody answers for them), by e-mail (default) or
 // SMS when the lab has SMS, to the contact on their record (or the one they give); then a thank-you.
 // Shows nothing else about them. Mockup: docs/design/customers-mockups/Consents.html (frame 5)
+// Enhancement 25 (docs/api/consent-receipt.md): the same link, opened again (from the receipt), shows the current
+// answer and « Changer ma réponse », both ways, with a new code; after an answer, the receipt or the link to keep.
+// Mockup: docs/design/customers-mockups/ConsentReceipt.html
 const props = defineProps<{ token: string }>()
 const { t } = useI18n()
 const labStore = useLabStore()
@@ -38,6 +41,14 @@ const prefers = ref<'email' | 'phone'>('email')
 const errors = ref<Record<string, string>>({})
 const sending = ref<boolean | null>(null)
 const answered = ref<boolean | null>(null)
+/** Opened again after an answer: the person chose to change it. */
+const changing = ref(false)
+const copied = ref(false)
+async function copyLink() {
+  if (!view.value) return
+  await navigator.clipboard?.writeText(view.value.link).catch(() => undefined)
+  copied.value = true
+}
 
 // Step 2 (agreeing): the code.
 const step = ref<'form' | 'code'>('form')
@@ -64,7 +75,10 @@ onMounted(async () => {
 
 const languages = computed(() => labStore.lab?.languages ?? [])
 const name = computed(() => view.value?.name ?? '')
-const done = computed(() => answered.value !== null || view.value?.state === 'given' || view.value?.state === 'refused')
+const done = computed(() => answered.value !== null)
+/** Answered before, not changing it now: the current answer and « Changer ma réponse ». */
+const current = computed(() => !!view.value?.answer && !changing.value)
+const answeredOn = computed(() => (view.value?.answer ? new Date(view.value.answer.at).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : ''))
 
 function showErrors(error: unknown) {
   const found = fieldErrors(error)
@@ -72,8 +86,8 @@ function showErrors(error: unknown) {
     errors.value = { form: t('consents.page.failed') }
     return
   }
-  // Used, deactivated or replaced meanwhile.
-  if (found.token && view.value) view.value = { ...view.value, state: 'inactive' }
+  // Deactivated or replaced meanwhile.
+  if (found.token && view.value) view.value = { ...view.value, state: 'inactive', can_answer: false }
   errors.value = found
 }
 
@@ -183,13 +197,20 @@ async function answer(approval: boolean) {
           <p class="text-sm text-dl-muted">{{ t('consents.page.notFoundText') }}</p>
         </div>
 
-        <div v-else-if="done" class="flex flex-col items-center gap-3 py-16 text-center">
-          <span class="flex h-16 w-16 items-center justify-center rounded-[20px] bg-dl-signal text-dl-ink"><DlIcon icon="tabler-check" :size="30" /></span>
+        <div v-else-if="done && view" class="flex flex-col items-center gap-3 pt-12 text-center">
+          <span class="flex h-16 w-16 items-center justify-center rounded-[20px] text-dl-ink" :class="answered ? 'bg-dl-signal' : 'bg-dl-mist'"><DlIcon icon="tabler-check" :size="30" /></span>
           <h1 class="font-display text-[24px] font-extrabold">{{ t('consents.page.thanks', { name }) }}</h1>
-          <p class="text-sm text-dl-muted">{{ t(answered === null ? 'consents.page.alreadyAnswered' : 'consents.page.saved') }}</p>
+          <p class="text-sm text-dl-muted">{{ t(answered ? 'consents.page.savedYes' : 'consents.page.savedNo', { lab: view.lab }) }}</p>
+          <p v-if="view.receipt?.status === 'sent'" class="text-sm text-dl-body">{{ t('consents.page.receiptSent', { email: view.receipt.to ?? '' }) }}</p>
+          <div v-else class="mt-2 flex w-full flex-col gap-2 rounded-2xl bg-dl-pending/10 p-3.5 text-start text-sm text-dl-pending">
+            <strong>{{ t(view.receipt?.status === 'no_email' ? 'consents.page.receiptNoEmail' : 'consents.page.receiptNotSent') }}</strong>
+            <span>{{ t('consents.page.keepLink') }}</span>
+            <span class="break-all font-mono text-xs text-dl-fg">{{ view.link }}</span>
+            <DlButton variant="outline" size="sm" class="self-start" @click="copyLink">{{ t(copied ? 'consents.page.linkCopied' : 'consents.page.copyLink') }}</DlButton>
+          </div>
         </div>
 
-        <div v-else-if="view?.state === 'inactive'" class="flex flex-col items-center gap-3 py-16 text-center">
+        <div v-else-if="view && !view.can_answer" class="flex flex-col items-center gap-3 py-16 text-center">
           <DlIcon icon="tabler-link-off" :size="40" class="text-dl-muted" />
           <h1 class="font-display text-[22px] font-extrabold">{{ t('consents.page.inactiveTitle') }}</h1>
           <p class="text-sm text-dl-muted">{{ t('consents.page.inactiveText', { lab: view.lab }) }}</p>
@@ -217,8 +238,26 @@ async function answer(approval: boolean) {
           </div>
         </form>
 
+        <!-- Opened again: the current answer, and changing it. -->
+        <template v-else-if="view && view.answer && current">
+          <h1 class="font-display text-[24px] font-extrabold leading-tight">{{ t('consents.page.yourAnswer', { name, lab: view.lab }) }}</h1>
+          <p class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-bold" :class="view.answer.approval ? 'bg-dl-signal-soft text-dl-fg' : 'bg-dl-rejected/10 text-dl-rejected'">
+              {{ t(view.answer.approval ? 'consents.page.youAgree' : 'consents.page.youDisagree') }}
+            </span>
+            <span class="text-dl-muted">{{ t('consents.page.since', { date: answeredOn }) }}</span>
+          </p>
+          <p class="rounded-2xl bg-dl-mist p-3.5 text-sm leading-relaxed text-dl-body">
+            {{ view.answer.approval ? t('consents.page.currentYes', { lab: view.lab }) : t('consents.page.currentNo', { lab: view.lab }) }}
+          </p>
+          <DlButton variant="outline" size="lg" block @click="changing = true">{{ t('consents.page.change') }}</DlButton>
+          <p class="text-center text-xs text-dl-muted">{{ t('consents.page.personal') }}</p>
+        </template>
+
         <template v-else-if="view">
-          <h1 class="font-display text-[24px] font-extrabold leading-tight">{{ t('consents.page.question', { name, lab: view.lab }) }}</h1>
+          <h1 v-if="view.answer" class="font-display text-[24px] font-extrabold leading-tight">{{ t('consents.page.change') }}</h1>
+          <h1 v-else class="font-display text-[24px] font-extrabold leading-tight">{{ t('consents.page.question', { name, lab: view.lab }) }}</h1>
+          <p v-if="view.answer?.approval" class="rounded-2xl bg-dl-pending/10 p-3.5 text-sm leading-relaxed text-dl-pending">{{ t('consents.page.withdrawNote', { lab: view.lab }) }}</p>
           <p class="rounded-2xl bg-dl-mist p-3.5 text-sm leading-relaxed text-dl-body">{{ t('consents.page.text', { lab: view.lab }) }}</p>
           <DlInput
             v-model="email"
@@ -235,7 +274,8 @@ async function answer(approval: boolean) {
           <SignaturePad v-model="signature" :label="t('consents.page.signature')" />
           <p v-if="errors.form" class="text-sm text-dl-rejected" role="alert">{{ errors.form }}</p>
           <DlButton variant="primary" size="lg" block :loading="sending !== null && pending === true" :disabled="sending !== null" @click="choose(true)">{{ t('consents.page.agree') }}</DlButton>
-          <DlButton variant="outline" block :loading="sending !== null && pending === false" :disabled="sending !== null" @click="choose(false)">{{ t('consents.page.disagree') }}</DlButton>
+          <DlButton variant="outline" block :loading="sending !== null && pending === false" :disabled="sending !== null" @click="choose(false)">{{ t(view.answer?.approval ? 'consents.page.withdraw' : 'consents.page.disagree') }}</DlButton>
+          <button v-if="view.answer" type="button" class="self-center text-sm font-semibold text-dl-muted hover:underline" @click="changing = false">{{ t('common.actions.cancel') }}</button>
           <p class="text-center text-xs text-dl-muted">{{ view.code_to.email ? t('consents.page.codeWillGoBoth', { email: view.code_to.email }) : t('consents.page.personal') }}</p>
         </template>
       </div>

@@ -173,6 +173,27 @@ async function remove() {
         <p v-else class="mt-1.5 text-xs text-dl-muted">{{ t('consents.panel.noSignature') }}</p>
       </section>
 
+      <!-- Every answer, switch and the request, newest first (docs/api/consent-receipt.md). -->
+      <section v-if="consent.history?.length" class="rounded-2xl border border-dl-line px-3.5 py-3">
+        <h3 class="mb-1.5 text-sm font-semibold">{{ t('consents.panel.history') }}</h3>
+        <ol class="flex flex-col">
+          <li v-for="(row, index) in consent.history" :key="index" class="grid grid-cols-[14px_1fr] gap-2 py-1.5 text-[13px]">
+            <i class="mt-1.5 h-2.5 w-2.5 rounded-full" :class="row.event === 'answered' ? (row.approval ? 'bg-dl-teal' : 'bg-dl-rejected') : row.event === 'requested' ? 'bg-dl-pending' : 'bg-dl-muted'" />
+            <span>
+              <template v-if="row.event === 'answered'">
+                <strong class="font-semibold">{{ t(row.approval ? 'consents.panel.historyGiven' : 'consents.panel.historyRefused') }}</strong>
+                <small class="block text-xs text-dl-muted">{{ [text.dateTime(row.at), row.channel ? t(`consents.panel.codeBy.${row.channel}`) : null, row.device, row.signed ? t('consents.panel.historySigned') : null, t(`consents.panel.receipt.${row.receipt}`)].filter(Boolean).join(' · ') }}</small>
+              </template>
+              <template v-else>
+                <strong class="font-semibold">{{ t(`consents.panel.historyEvent.${row.event}`, { name: row.by?.full_name ?? '—' }) }}</strong>
+                <small class="block text-xs text-dl-muted">{{ text.dateTime(row.at) }}</small>
+              </template>
+            </span>
+          </li>
+        </ol>
+        <p v-if="consent.receipt && consent.receipt.status !== 'sent'" class="mt-1.5 rounded-xl bg-dl-pending/10 px-3 py-2 text-xs text-dl-pending">{{ t(`consents.panel.receiptMissing.${consent.receipt.status}`) }}</p>
+      </section>
+
       <section class="rounded-2xl border border-dl-line px-3.5 py-3">
         <h3 class="mb-1.5 text-sm font-semibold">{{ t('consents.panel.request') }}</h3>
         <dl class="grid grid-cols-[110px_1fr] gap-x-2.5 gap-y-1.5">

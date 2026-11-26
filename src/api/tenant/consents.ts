@@ -33,7 +33,15 @@ export interface Consent {
   /** The panel only: the PNG drawn on screen. */
   signature?: string | null
   created_at?: string | null
+  /** The panel only (docs/api/consent-receipt.md): every answer, switch and the request, newest first, and the last receipt. */
+  history?: ConsentHistoryRow[]
+  receipt?: { status: ConsentReceiptStatus; to: string | null; at: string | null } | null
 }
+
+export type ConsentReceiptStatus = 'sent' | 'not_sent' | 'no_email'
+export type ConsentHistoryRow =
+  | { event: 'answered'; at: string; by: 'professional'; approval: boolean; contacted_by: 'phone' | 'email' | null; channel: 'email' | 'sms' | null; device: string | null; signed: boolean; receipt: ConsentReceiptStatus }
+  | { event: 'deactivated' | 'reactivated' | 'requested'; at: string; by: { id: number; full_name: string } | null }
 
 export type ConsentCounts = Record<ConsentState | 'all', number>
 
@@ -48,6 +56,11 @@ export interface ConsentLinkView {
   code_to: { email: string | null; sms: string | null }
   sms_available: boolean
   contacted_by: 'phone' | 'email' | 'other' | null
+  /** The current answer (null before the first), whether it can be given or changed (active), the last receipt and the link to keep. */
+  answer: { approval: boolean; at: string; contacted_by: 'phone' | 'email' | null } | null
+  can_answer: boolean
+  receipt: { status: ConsentReceiptStatus; to: string | null } | null
+  link: string
 }
 
 export type ConsentCodeChannel = 'email' | 'sms'
