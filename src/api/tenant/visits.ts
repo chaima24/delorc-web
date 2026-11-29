@@ -68,7 +68,7 @@ export interface Visit {
   visit_date: string
   visit_time: string | null
   user: { id: number; full_name: string; role: string | null; team: string | null } | null
-  target: { type: VisitTargetType; id: number; name: string | null; kind: string | null; speciality: string | null; commune: string | null }
+  target: { type: VisitTargetType; id: number; name: string | null; kind: string | null; speciality: string | null; commune: string | null; wilaya?: string | null }
   canal: { id: number; name: string } | null
   cycle: VisitCycle | null
   brands: VisitBrand[]

@@ -7,12 +7,13 @@ import { HCP_MISSING, HCP_TYPES, fetchHcp, fetchHcpDuplicateCount, fetchHcpMissi
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlIcon from '@/components/DlIcon.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { STUDIO_DEFAULT_SORT, useAddedColumn, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
@@ -265,48 +266,37 @@ const contactLine = (hcp: Hcp) => hcp.email || hcp.phone || ''
 
 // Export: every professional matching the filters (all pages), in the viewer's language.
 /** Every page of the list, 100 rows at a time. */
-async function allRows(): Promise<Hcp[]> {
-  const rows: Hcp[] = []
-  for (let pageNumber = 1; ; pageNumber++) {
-    const result = await fetchHcps({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters) })
-    rows.push(...result.items)
-    if (!result.items.length || rows.length >= result.total) return rows
-  }
+const readRows = readAllPages<Hcp>(page => fetchHcps({ page, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
+// « Exporter » (docs/api/exports.md): every row matching the filters (all pages), with the columns the person chooses.
+const canExport = computed(() => auth.can('hcps.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allRows()
-    await exportToXlsx(rows.map(hcp => ({
-      [t('hcps.fields.code')]: text.code(hcp),
-      [t('hcps.fields.name')]: hcp.name,
-      [t('hcps.fields.type')]: text.type(hcp.type),
-      [t('hcps.fields.gender')]: hcp.gender ? t(`hcps.genders.${hcp.gender}`) : '',
-      [t('hcps.workplaces.speciality')]: (hcp.current_workplaces ?? []).map(w => w.speciality?.name).filter(Boolean).join(', '),
-      [t('hcps.workplaces.hco')]: (hcp.current_workplaces ?? []).map(w => w.hco?.name).filter(Boolean).join(', '),
-      [t('hcps.fields.phone')]: hcp.phone ?? '',
-      [t('hcps.fields.email')]: hcp.email ?? '',
-      [t('hcps.fields.fax')]: hcp.fax ?? '',
-      [t('hcps.fields.address')]: hcp.address ?? '',
-      [t('hcps.fields.commune')]: hcp.commune?.name ?? '',
-      [t('hcps.fields.wilaya')]: hcp.commune?.wilaya?.name ?? '',
-      [t('hcps.fields.latitude')]: hcp.latitude ?? '',
-      [t('hcps.fields.longitude')]: hcp.longitude ?? '',
-      [t('hcps.fields.status')]: t(`hcps.status.${hcp.status}`),
-      [t('hcps.fields.verified')]: t(hcp.verified ? 'products.yes' : 'products.no'),
-      [t('hcps.fields.oneKeyId')]: hcp.one_key_id ?? '',
-      [t('hcps.fields.wkpId')]: hcp.wkp_id ?? '',
-      [t('studio.list.added')]: hcp.created_at?.slice(0, 10) ?? '',
-    })), `${t('hcps.title')} ${today()}`, t('hcps.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
-}
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
+const exportColumns = computed<ExportColumn<Hcp>[]>(() => [
+  { key: 'hcps.fields.code', label: t('hcps.fields.code'), value: hcp => text.code(hcp) },
+  { key: 'hcps.fields.name', label: t('hcps.fields.name'), value: hcp => hcp.name },
+  { key: 'hcps.fields.type', label: t('hcps.fields.type'), value: hcp => text.type(hcp.type) },
+  { key: 'hcps.fields.gender', label: t('hcps.fields.gender'), value: hcp => hcp.gender ? t(`hcps.genders.${hcp.gender}`) : '' },
+  { key: 'hcps.workplaces.speciality', label: t('hcps.workplaces.speciality'), value: hcp => (hcp.current_workplaces ?? []).map(w => w.speciality?.name).filter(Boolean).join(', ') },
+  { key: 'hcps.workplaces.hco', label: t('hcps.workplaces.hco'), value: hcp => (hcp.current_workplaces ?? []).map(w => w.hco?.name).filter(Boolean).join(', ') },
+  { key: 'hcps.fields.phone', label: t('hcps.fields.phone'), value: hcp => hcp.phone ?? '' },
+  { key: 'hcps.fields.email', label: t('hcps.fields.email'), value: hcp => hcp.email ?? '' },
+  { key: 'hcps.fields.fax', label: t('hcps.fields.fax'), value: hcp => hcp.fax ?? '' },
+  { key: 'hcps.fields.address', label: t('hcps.fields.address'), value: hcp => hcp.address ?? '' },
+  { key: 'hcps.fields.commune', label: t('hcps.fields.commune'), value: hcp => hcp.commune?.name ?? '' },
+  { key: 'hcps.fields.wilaya', label: t('hcps.fields.wilaya'), value: hcp => hcp.commune?.wilaya?.name ?? '' },
+  { key: 'hcps.fields.latitude', label: t('hcps.fields.latitude'), value: hcp => hcp.latitude ?? '' },
+  { key: 'hcps.fields.longitude', label: t('hcps.fields.longitude'), value: hcp => hcp.longitude ?? '' },
+  { key: 'hcps.fields.status', label: t('hcps.fields.status'), value: hcp => t(`hcps.status.${hcp.status}`) },
+  { key: 'hcps.fields.verified', label: t('hcps.fields.verified'), value: hcp => t(hcp.verified ? 'products.yes' : 'products.no') },
+  { key: 'hcps.fields.oneKeyId', label: t('hcps.fields.oneKeyId'), value: hcp => hcp.one_key_id ?? '' },
+  { key: 'hcps.fields.wkpId', label: t('hcps.fields.wkpId'), value: hcp => hcp.wkp_id ?? '' },
+  { key: 'studio.list.added', label: t('studio.list.added'), value: hcp => hcp.created_at?.slice(0, 10) ?? '' },
+])
 </script>
 
 <template>
@@ -331,7 +321,7 @@ async function exportList() {
         </DlButton>
         <DlButton v-else-if="requests && auth.can('hcp-requests.create')" variant="ghost" :to="{ name: 'tenant-hcp-proposals' }">{{ t('hcps.proposals.title') }}</DlButton>
         <DlButton v-if="auth.can('hcps.import')" variant="outline" icon="tabler-file-upload" class="max-md:hidden" :to="{ name: 'tenant-hcp-import' }">{{ t('hcpImport.button') }}</DlButton>
-        <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('hcps.add.button') }}</DlButton>
       </div>
     </div>
@@ -466,6 +456,16 @@ async function exportList() {
 
       <HcpCreatePanel v-if="adding" v-model:open="open" @created="onCreated" />
       <HcpReadPanel v-else-if="selected" v-model:open="open" :hcp="selected" />
+      <ExportPanel
+        v-model:open="exportOpen"
+        list="hcps"
+        :title="t('export.titleOf', { list: t('hcps.title') })"
+        :columns="exportColumns"
+        :read="readRows"
+        :count="total"
+        :file-name="exportFileName(t('hcps.title'))"
+        :sheet-name="t('hcps.title')"
+      />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="canAdd && view === 'list'" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

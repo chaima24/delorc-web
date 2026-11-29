@@ -6,14 +6,15 @@ import { errorMessage } from '@/api/errors'
 import { fetchExpenseBoard, type ExpenseBoard, type ExpenseBoardRow } from '@/api/tenant/expenses'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlIconButton from '@/components/DlIconButton.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { exportFileName, readOnce, type ExportColumn } from '@/composables/useExport'
+import { today } from '@/views/tenant/users/userDisplay'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useTeamOptions } from '@/views/tenant/settings/shared/lookups'
-import { today } from '@/views/tenant/users/userDisplay'
 import ExpenseMonthView from './ExpenseMonthView.vue'
 import { shiftMonth, STATUS_BAR, useExpenseText } from './expenseDisplay'
 
@@ -88,21 +89,25 @@ const statusParts = (row: ExpenseBoardRow) => {
   return (['approved', 'pending', 'rejected'] as const).filter(key => row.counts[key]).map(key => ({ key, width: `${(row.counts[key] / all) * 100}%` }))
 }
 
-function exportBoard() {
-  if (!board.value) return
-  exportToXlsx(board.value.rows.map(row => ({
-    [t('expenses.columns.person')]: row.user.full_name,
-    [t('expenses.columns.days')]: row.days,
-    [t('expenses.columns.kmPaid')]: row.km_paid,
-    [t('expenses.columns.nights')]: row.nights,
-    [t('expenses.columns.total')]: row.total,
-    [t('expenses.status.approved')]: row.approved_amount,
-    [t('expenses.status.pending')]: row.waiting_amount,
-    [t('expenses.export.daysApproved')]: row.counts.approved,
-    [t('expenses.export.daysWaiting')]: row.counts.pending,
-    [t('expenses.export.daysRefused')]: row.counts.rejected,
-  })), `${t('expenses.title')} ${month.value}`, t('expenses.title'))
+// « Exporter » (docs/api/exports.md): every row matching the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('expenses.export'))
+const exportOpen = ref(false)
+function startExport() {
+  exportOpen.value = true
 }
+const exportColumns = computed<ExportColumn<ExpenseBoardRow>[]>(() => [
+  { key: 'expenses.columns.person', label: t('expenses.columns.person'), value: row => row.user.full_name },
+  { key: 'expenses.columns.days', label: t('expenses.columns.days'), value: row => row.days },
+  { key: 'expenses.columns.kmPaid', label: t('expenses.columns.kmPaid'), value: row => row.km_paid },
+  { key: 'expenses.columns.nights', label: t('expenses.columns.nights'), value: row => row.nights },
+  { key: 'expenses.columns.total', label: t('expenses.columns.total'), value: row => row.total },
+  { key: 'expenses.status.approved', label: t('expenses.status.approved'), value: row => row.approved_amount },
+  { key: 'expenses.status.pending', label: t('expenses.status.pending'), value: row => row.waiting_amount },
+  { key: 'expenses.export.daysApproved', label: t('expenses.export.daysApproved'), value: row => row.counts.approved },
+  { key: 'expenses.export.daysWaiting', label: t('expenses.export.daysWaiting'), value: row => row.counts.pending },
+  { key: 'expenses.export.daysRefused', label: t('expenses.export.daysRefused'), value: row => row.counts.rejected },
+])
+const readRows = readOnce<ExpenseBoardRow>(() => fetchExpenseBoard({ month: month.value, team_id: team.value === ALL ? undefined : Number(team.value), export: 1 }).then(body => body.rows))
 </script>
 
 <template>
@@ -115,7 +120,7 @@ function exportBoard() {
         <p class="text-sm text-dl-muted">{{ t('expenses.subtitle') }}</p>
       </div>
       <div class="flex gap-2.5">
-        <DlButton variant="outline" icon="tabler-download" class="max-md:hidden" :disabled="!board?.rows.length" @click="exportBoard">{{ t('expenses.export.button') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" class="max-md:hidden" :disabled="!board?.rows.length" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="canStore('expenses')" variant="primary" icon="tabler-plus" :to="{ name: 'tenant-expense-new', query: { date: today().startsWith(month) ? today() : `${month}-01` } }">{{ t('expenses.form.addTitle') }}</DlButton>
       </div>
     </div>
@@ -154,7 +159,8 @@ function exportBoard() {
       </div>
     </dl>
 
-    <div class="flex min-w-0 flex-col gap-3 rounded-3xl bg-dl-paper p-4 md:p-5 max-md:bg-transparent max-md:p-0">
+    <div class="flex items-start gap-5">
+    <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-3xl bg-dl-paper p-4 md:p-5 max-md:bg-transparent max-md:p-0">
       <DlDataList
         :label="t('expenses.title')"
         :columns="columns"
@@ -210,6 +216,17 @@ function exportBoard() {
         </template>
       </DlDataList>
       <p class="text-xs text-dl-muted">{{ t('expenses.board.who') }}</p>
+    </div>
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="expenses-board"
+      :title="t('export.titleOf', { list: t('expenses.title') })"
+      :columns="exportColumns"
+      :read="readRows"
+      :count="board?.rows.length ?? null"
+      :file-name="exportFileName(t('expenses.title'), month)"
+      :sheet-name="t('expenses.title')"
+    />
     </div>
   </div>
 </template>

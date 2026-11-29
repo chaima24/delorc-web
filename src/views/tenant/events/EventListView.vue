@@ -13,6 +13,8 @@ import DlPagination from '@/components/DlPagination.vue'
 import DlSegmented from '@/components/DlSegmented.vue'
 import DlSelect from '@/components/DlSelect.vue'
 import { useToast } from '@/composables/useToast'
+import ExportPanel from '@/components/ExportPanel.vue'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import EventAddPanel from './EventAddPanel.vue'
 import { STATUS_TONE, useEventText } from './eventDisplay'
@@ -46,17 +48,18 @@ const toValidate = ref(0)
 const loading = ref(true)
 const pick = (value: string | number) => (value === ALL || value === '' ? undefined : value)
 
+/** The list's filters as the API reads them; the export sends the same. */
+const filterParams = () => ({
+  'filter[search]': search.value || undefined,
+  'filter[to_validate]': view.value === 'to_validate' ? 1 : undefined,
+  'filter[when]': ['upcoming', 'past'].includes(view.value) ? view.value : undefined,
+  'filter[event_type_id]': pick(typeId.value), 'filter[campaign_id]': pick(campaignId.value), 'filter[wilaya_id]': pick(wilayaId.value),
+  'filter[from]': from.value || undefined, 'filter[to]': to.value || undefined,
+})
 async function load() {
   loading.value = true
   try {
-    const answer = await fetchEvents({
-      page: page.value, per_page: perPage.value, sort: sort.value,
-      'filter[search]': search.value || undefined,
-      'filter[to_validate]': view.value === 'to_validate' ? 1 : undefined,
-      'filter[when]': ['upcoming', 'past'].includes(view.value) ? view.value : undefined,
-      'filter[event_type_id]': pick(typeId.value), 'filter[campaign_id]': pick(campaignId.value), 'filter[wilaya_id]': pick(wilayaId.value),
-      'filter[from]': from.value || undefined, 'filter[to]': to.value || undefined,
-    })
+    const answer = await fetchEvents({ page: page.value, per_page: perPage.value, sort: sort.value, ...filterParams() })
     rows.value = answer.items
     total.value = answer.total
     toValidate.value = answer.toValidate
@@ -98,6 +101,29 @@ const columns = computed(() => [
 
 const adding = ref(false)
 const openPage = (row: LabEvent) => router.push({ name: 'tenant-event', params: { id: row.id } })
+
+// « Exporter » (docs/api/exports.md): the filtered events, the chosen columns.
+const canExport = computed(() => auth.can('events.export'))
+const exportOpen = ref(false)
+function startExport() {
+  adding.value = false
+  exportOpen.value = true
+}
+const exportColumns = computed<ExportColumn<LabEvent>[]>(() => [
+  { key: 'name', label: t('events.columns.event'), value: row => row.name },
+  { key: 'type', label: t('hcps.fields.type'), value: row => row.event_type?.name },
+  { key: 'start', label: t('export.col.start'), value: row => row.start_at.slice(0, 10) },
+  { key: 'end', label: t('export.col.end'), value: row => row.end_at.slice(0, 10) },
+  { key: 'wilaya', label: t('events.columns.wilaya'), value: row => row.wilaya?.name },
+  { key: 'campaign', label: t('events.columns.campaign'), value: row => row.campaign?.name },
+  { key: 'organiser', label: t('events.columns.organiser'), value: row => row.organiser?.full_name },
+  { key: 'participants', label: t('events.columns.participants'), value: row => row.counts?.participants ?? 0 },
+  { key: 'invited', label: t('export.col.invited'), value: row => row.counts?.invited ?? 0 },
+  { key: 'costs', label: t('events.columns.budget'), value: row => Number(row.costs) },
+  { key: 'status', label: t('events.columns.status'), value: row => text.status(row.status) },
+  { key: 'created_at', label: t('studio.list.added'), value: row => row.created_at?.slice(0, 10) },
+])
+const readEvents = readAllPages<LabEvent>(page => fetchEvents({ page, sort: sort.value, ...filterParams(), ...EXPORT_PAGE }))
 </script>
 
 <template>
@@ -109,7 +135,10 @@ const openPage = (row: LabEvent) => router.push({ name: 'tenant-event', params: 
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('events.list.title') }}</h1>
           <p class="text-[13px] text-dl-muted">{{ t('events.list.subtitle') }}</p>
         </div>
-        <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="adding = true">{{ manage ? t('events.add.titleCreate') : t('events.add.titlePropose') }}</DlButton>
+        <div class="flex flex-wrap gap-2">
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
+          <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="adding = true">{{ manage ? t('events.add.titleCreate') : t('events.add.titlePropose') }}</DlButton>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
@@ -165,5 +194,15 @@ const openPage = (row: LabEvent) => router.push({ name: 'tenant-event', params: 
     </div>
 
     <EventAddPanel v-if="adding" v-model:open="adding" @created="openPage" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="events"
+      :title="t('export.titleOf', { list: t('events.list.title') })"
+      :columns="exportColumns"
+      :read="readEvents"
+      :count="total"
+      :file-name="exportFileName(t('events.list.title'))"
+      :sheet-name="t('events.list.title')"
+    />
   </div>
 </template>

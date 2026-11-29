@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { rolesApi } from '@/api/tenant/roles'
@@ -9,13 +9,13 @@ import type { ListParams } from '@/api/tenant/geography'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSegmented from '@/components/DlSegmented.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
-import { useToast } from '@/composables/useToast'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import ChangeManagerPanel from './hierarchy/ChangeManagerPanel.vue'
 import UserHierarchy from './hierarchy/UserHierarchy.vue'
@@ -36,7 +36,6 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const text = useUserText()
-const toast = useToast()
 
 const ALL = 'all'
 type Filters = { role: string | null; team: number | null; account: string; added: string; from: string; to: string }
@@ -180,41 +179,30 @@ const columns = [
 ]
 
 /** Every page of the list, 100 rows at a time. */
-async function allRows(): Promise<TenantUser[]> {
-  const rows: TenantUser[] = []
-  for (let pageNumber = 1; ; pageNumber++) {
-    const result = await fetchUsers({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters) })
-    rows.push(...result.items)
-    if (!result.items.length || rows.length >= result.total) return rows
-  }
-}
+const readRows = readAllPages<TenantUser>(page => fetchUsers({ page, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
 
 // Export: every person matching the filters (all pages), in the viewer's language.
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allRows()
-    await exportToXlsx(rows.map(user => ({
-      [t('users.fields.firstName')]: user.first_name,
-      [t('users.fields.lastName')]: user.last_name,
-      [t('users.fields.email')]: user.email,
-      [t('users.fields.phone')]: user.phone ?? '',
-      [t('users.columns.role')]: text.role(user),
-      [t('users.columns.team')]: text.teams(user),
-      [t('users.columns.manager')]: text.managers(user),
-      [t('users.columns.territory')]: currentTerritory(user)?.name ?? '',
-      [t('users.columns.status')]: text.status(user),
-      [t('studio.list.added')]: user.created_at?.slice(0, 10) ?? '',
-    })), `${t('users.title')} ${today()}`, t('users.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters (all pages), with the columns the person chooses.
+const canExport = computed(() => auth.can('users.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
+const exportColumns = computed<ExportColumn<TenantUser>[]>(() => [
+  { key: 'users.fields.firstName', label: t('users.fields.firstName'), value: user => user.first_name },
+  { key: 'users.fields.lastName', label: t('users.fields.lastName'), value: user => user.last_name },
+  { key: 'users.fields.email', label: t('users.fields.email'), value: user => user.email },
+  { key: 'users.fields.phone', label: t('users.fields.phone'), value: user => user.phone ?? '' },
+  { key: 'users.columns.role', label: t('users.columns.role'), value: user => text.role(user) },
+  { key: 'users.columns.team', label: t('users.columns.team'), value: user => text.teams(user) },
+  { key: 'users.columns.manager', label: t('users.columns.manager'), value: user => text.managers(user) },
+  { key: 'users.columns.territory', label: t('users.columns.territory'), value: user => currentTerritory(user)?.name ?? '' },
+  { key: 'users.columns.status', label: t('users.columns.status'), value: user => text.status(user) },
+  { key: 'studio.list.added', label: t('studio.list.added'), value: user => user.created_at?.slice(0, 10) ?? '' },
+])
 </script>
 
 <template>
@@ -227,7 +215,7 @@ async function exportList() {
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('users.title') }}</h1>
         </div>
         <div class="flex gap-2.5">
-          <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
           <DlButton v-if="auth.can('users.create')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('users.add.button') }}</DlButton>
         </div>
       </div>
@@ -316,6 +304,16 @@ async function exportList() {
     <UserCreatePanel v-if="adding" v-model:open="open" @created="onCreated" />
     <ChangeManagerPanel v-else-if="moving" v-model:open="open" :user="moving.user" :manager-id="moving.managerId" :from-manager-id="moving.fromManagerId" @done="onMoved" />
     <UserReadPanel v-else-if="selected" v-model:open="open" :user="selected" @changed="onPanelChange" @change-manager="changeManager(selected!)" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="users"
+      :title="t('export.titleOf', { list: t('users.title') })"
+      :columns="exportColumns"
+      :read="readRows"
+      :count="total"
+      :file-name="exportFileName(t('users.title'))"
+      :sheet-name="t('users.title')"
+    />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="auth.can('users.create')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

@@ -1,0 +1,165 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exports Excel des listes</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.panel { width: 440px; flex-shrink: 0; background: var(--paper); border-radius: 24px; display: flex; flex-direction: column; }
+.ph { padding: 18px 20px 14px; display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); } .ph h2 { margin: 0; font-size: 21px; }
+.ph .sub { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.icb { width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pb { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; } .pf { padding: 14px 20px; border-top: 1px solid var(--line-soft); display: flex; gap: 10px; align-items: center; }
+.tg { width: 36px; height: 20px; border-radius: 99px; background: var(--ink); position: relative; flex-shrink: 0; display: inline-block; } .tg::after { content: ''; position: absolute; top: 3px; inset-inline-end: 3px; width: 14px; height: 14px; border-radius: 99px; background: var(--signal); }
+.tg.off { background: var(--line); } .tg.off::after { inset-inline-end: auto; inset-inline-start: 3px; background: var(--paper); }
+.cols { border: 1px solid var(--line); border-radius: 16px; }
+.cols header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); font-size: 13px; } .cols header strong { flex: 1; font-size: 14px; }
+.cols header a { color: var(--cobalt); font-weight: 600; font-size: 12.5px; }
+.cols ul { list-style: none; margin: 0; padding: 4px 12px; } .cols li { display: flex; align-items: center; gap: 10px; height: 36px; font-size: 13.5px; border-bottom: 1px solid var(--line-soft); } .cols li:last-child { border: 0; }
+.cols li span:first-child { flex: 1; } .cols li.off span:first-child { color: var(--muted); }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); }
+.bar { height: 10px; border-radius: 99px; background: var(--line-soft); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+.lists { width: 1440px; margin: 0 28px 40px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.lists .card { padding: 16px 18px; } .lists h3 { margin: 0 0 4px; font-size: 15px; } .lists .hint { margin-bottom: 8px; display: block; }
+.lists ol { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--body); columns: 1; } .lists li { margin: 2px 0; }
+.lists li.new { color: var(--ink); font-weight: 600; }
+.access { background: var(--paper); border-radius: 20px; padding: 8px 20px; }
+.access .row { display: grid; grid-template-columns: 1fr repeat(4, 92px); align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; } .access .row:last-child { border: 0; }
+.access .row.head { font-size: 12px; color: var(--muted); font-weight: 600; } .access .row > span:not(:first-child) { text-align: center; }
+.ck { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--line); display: inline-block; vertical-align: middle; } .ck.on { background: var(--ink); border-color: var(--ink); }
+.xchip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--body); margin-inline-end: 6px; } .xchip.on { background: var(--ink); color: var(--mist); border-color: var(--ink); }
+.xchip.new { outline: 2px dashed var(--cobalt); outline-offset: 2px; }
+</style></head><body>
+<p class="caption"><strong>Amélioration 27 : les exports Excel — proposition.</strong> Six listes gagnent « Exporter » : visites, bons de commande, campagnes, événements, matériel promotionnel, coaching (programmes et séances). Le bouton ouvre un panneau où l'on choisit les colonnes ; le fichier contient les lignes filtrées, toutes les pages. Un droit « Exporter » par liste. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Les listes</b> (décidé) : visites, bons de commande, campagnes, événements, matériel promotionnel, programmes de coaching, séances de coaching.</li>
+  <li><b>Le contenu</b> (décidé) : les lignes filtrées de la liste, toutes les pages, dans son tri. Les visites : un mois au plus, choisi dans le panneau.</li>
+  <li><b>Les colonnes</b> (décidé) : choisies dans le panneau, toutes cochées la première fois ; le navigateur garde le dernier choix de chaque personne pour chaque liste. Au moins une colonne.</li>
+  <li><b>Le droit</b> (décidé) : un droit « Exporter » par liste, donné au départ aux superviseurs, managers, contrôle de gestion et admins. Sans lui, pas de bouton, et l'API refuse (403). Le périmètre ne change pas : Karim n'exporterait que ses propres lignes.</li>
+  <li><b>Fabriqué dans le navigateur</b> (décidé), comme les 12 exports existants : la page lit la liste par pages de 500 et écrit le fichier. Une barre montre l'avancement ; « Annuler » arrête.</li>
+  <li><b>Par défaut</b> (pris pour vous) : une feuille, nommée comme la liste ; le fichier « Liste AAAA-MM-JJ » (« Visites 2026-11 » pour les visites) ; les textes dans la langue de la personne ; les montants en nombres (Excel les additionne) ; les dates au format date.</li>
+  <li><b>Proposé :</b> les colonnes de chaque liste (cadre 6) ; celles en gras ne sont pas dans la liste à l'écran aujourd'hui et viennent en plus dans l'export.</li>
+  <li><b>Pas prévu :</b> l'export côté serveur, plusieurs mois de visites d'un coup, le choix des colonnes pour les 12 exports existants (plus tard).</li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  download: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12'),
+  sheet: svg('M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M8 11h8v7H8zm0 4h8m-5-4v7', 18),
+  x: svg('M18 6L6 18M6 6l12 12'),
+  calendar: svg('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12-4v4M8 3v4m-4 4h16m-9 4h1m0 0v3'),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01M11 12h1v4h1'),
+  filter: svg('M4 4h16v2.172a2 2 0 0 1-.586 1.414L15 12v7l-6 2v-8.5L4.52 7.572A2 2 0 0 1 4 6.227z', 14),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const da = n => n.toLocaleString('fr-FR').replace(/[  ]/g, ' ')
+const frame = (ws, tabs, on, avatar, inner, h) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center'>${ws}</span></nav>
+<div class='main'>
+  <div class='topbar'><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span style='margin-inline-start:auto' class='avatar'>${avatar}</span></div>
+  <div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'><div style='display:flex;flex-direction:column;flex:1;gap:16px;min-width:0'>${tabs.length ? `<nav class='ws-nav'>${tabs.map(t => `<a class='${t === on ? 'on' : ''}'>${t}</a>`).join('')}</nav>` : ''}<div style='display:flex;gap:20px;align-items:flex-start'>${inner}</div></div></div>
+</div></div>`
+const exportBtn = `<span class='btn outline'>${I.download} Exporter</span>`
+
+// The orders list, filtered on « Validées » and on Karim Saadi.
+const STATES = { 'Créée': '', 'Transmise': 'info', 'Validée': 'ok', 'Facturée': 'ok', 'Annulée': 'bad' }
+const chipOf = s => `<span class='chip ${STATES[s]}'>${s}</span>`
+const ROWS = [
+  ['CMD-000214', '12 nov.', 'Pharmacie Benali', 'Medi-Distrib', 198076],
+  ['CMD-000207', '9 nov.', 'Pharmacie El Amel', 'Hydra Pharm', 96800],
+  ['CMD-000198', '5 nov.', 'Pharmacie Ziani', 'Medi-Distrib', 254120],
+  ['CMD-000183', '2 nov.', 'Pharmacie du Centre', 'Medi-Distrib', 58400],
+]
+const ordersList = (button = true) => `<div class='col'>
+<div style='display:flex;align-items:flex-end;gap:12px'><div><div class='crumbs'>Commandes</div><h1 class='title display' style='font-size:34px'>Bons de commande</h1></div><span style='margin-inline-start:auto;display:flex;gap:8px'>${button ? exportBtn : ''}<span class='btn primary'>+ Nouvelle commande</span></span></div>
+<div style='display:flex;gap:10px;flex-wrap:wrap;align-items:center'><div class='input muted' style='width:200px'>N° ou acheteur…</div><div class='input' style='width:190px'>Karim Saadi</div><span class='seg'><span>Toutes</span><span class='on'>Validées · 38</span><span>Facturées</span></span></div>
+<div class='card' style='padding:6px 12px'><table class='table'><thead><tr><th>N° ↕</th><th>Date ↕</th><th>Acheteur ↕</th><th>Fournisseur ↕</th><th class='num'>Total TTC ↕</th><th>Statut ↕</th></tr></thead><tbody>
+${ROWS.map(([n, d, b, s, t], i) => `<tr class='${i === 0 && button ? '' : ''}'><td><strong>${n}</strong></td><td>${d}</td><td>${b}</td><td>${s}</td><td class='num'>${da(t)} DA</td><td>${chipOf('Validée')}</td></tr>`).join('')}
+</tbody></table><div class='hint' style='padding:10px 12px'>38 commandes · page 1 sur 3</div></div></div>`
+
+const cols = (names, off = []) => `<div class='cols'><header><strong>Colonnes</strong><span class='hint'>${names.length - off.length} sur ${names.length}</span><a>Tout cocher</a><a>Tout décocher</a></header><ul>${names.map(n => `<li class='${off.includes(n) ? 'off' : ''}'><span>${n}</span><span class='tg ${off.includes(n) ? 'off' : ''}'></span></li>`).join('')}</ul></div>`
+const panel = (title, sub, body, foot) => `<aside class='panel'><div class='ph'><div style='flex:1;min-width:0'><h2 class='display'>${title}</h2><div class='sub'>${sub}</div></div><span class='icb'>${I.x}</span></div><div class='pb'>${body}</div><div class='pf'>${foot}</div></aside>`
+
+const ORDER_COLS = ['N°', 'Date', 'Acheteur', "Type d'acheteur", 'Wilaya', 'Fournisseur', 'Délégué', 'Source', 'Type', 'Produits', 'Boîtes payées', 'Boîtes gratuites', 'Total HT', 'Remise', 'Total TTC', 'Statut', 'Ajoutée le']
+const ordersPanel = panel('Exporter les bons de commande', `<span style='display:inline-flex;gap:4px;align-items:center'>${I.filter} Validées · Karim Saadi</span>`,
+  `<div class='why'>${I.info}<span><b style='color:var(--ink)'>38 commandes</b>, celles de la liste avec ses filtres, toutes les pages, dans son tri.</span></div>${cols(ORDER_COLS, ['Source', 'Boîtes gratuites'])}`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark' style='margin-inline-start:auto'>${I.sheet} Exporter 15 colonnes</span>`)
+
+// Visits: the month is chosen in the panel; one month at most.
+const VISIT_COLS = ['Jour', 'Heure', 'Professionnel', 'Type', 'Spécialité', 'Établissement', 'Commune', 'Wilaya', 'Délégué', 'Canal', 'Marques présentées', 'État', 'Hors liste', 'Motif d’annulation', 'Ajoutée le']
+const visitsList = `<div class='col'>
+<div style='display:flex;align-items:flex-end;gap:12px'><div><div class='crumbs'>Visites</div><h1 class='title display' style='font-size:34px'>Visites</h1></div><span style='margin-inline-start:auto;display:flex;gap:8px'>${exportBtn}</span></div>
+<div style='display:flex;gap:10px;flex-wrap:wrap;align-items:center'><div class='input' style='width:230px'>${I.calendar} 1 nov. → 26 nov. 2026</div><div class='input' style='width:170px'>Tout le monde</div><span class='seg'><span class='on'>Tous les états</span><span>Faites</span><span>Planifiées</span></span></div>
+<div class='card' style='padding:6px 12px'><table class='table'><thead><tr><th>Jour ↕</th><th>Professionnel ↕</th><th>Délégué ↕</th><th>Canal</th><th>État ↕</th></tr></thead><tbody>
+${[['26 nov.', 'Dr Amel Cherif', 'Sara Mansouri', 'Face à face', 'Faite'], ['26 nov.', 'Pharmacie Benali', 'Karim Saadi', 'Face à face', 'Faite'], ['25 nov.', 'Dr Yacine Kaci', 'Karim Saadi', 'Téléphone', 'Planifiée'], ['25 nov.', 'Dr Lina Hadj', 'Omar Ferhat', 'Face à face', 'Annulée']]
+  .map(([d, p, u, c, s]) => `<tr><td>${d}</td><td>${p}</td><td>${u}</td><td>${c}</td><td><span class='chip ${s === 'Faite' ? 'ok' : s === 'Annulée' ? 'bad' : 'info'}'>${s}</span></td></tr>`).join('')}
+</tbody></table></div></div>`
+const visitsPanel = panel('Exporter les visites', `<span style='display:inline-flex;gap:4px;align-items:center'>${I.filter} Tous les états · tout le monde</span>`,
+  `<label class='field'><span>Mois</span><div class='input'>${I.calendar} Novembre 2026</div></label>
+  <div class='why'>${I.info}<span>Un mois à la fois. <b style='color:var(--ink)'>27 140 visites</b> en novembre avec les filtres de la liste ; la période de la liste est remplacée par le mois.</span></div>
+  ${cols(VISIT_COLS, ['Établissement', 'Hors liste'])}`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark' style='margin-inline-start:auto'>${I.sheet} Exporter 13 colonnes</span>`)
+
+const progressPanel = panel('Exporter les visites', `<span>Novembre 2026 · 13 colonnes</span>`,
+  `<div style='display:flex;flex-direction:column;gap:10px;padding:18px 0'>
+    <strong style='font-size:15px'>Lecture des visites…</strong>
+    <div class='bar'><i style='width:44%'></i></div>
+    <div style='display:flex;font-size:13px;color:var(--body)'><span>12 000 sur 27 140</span><span style='margin-inline-start:auto' class='hint'>page 24 sur 55</span></div>
+    <div class='why'>${I.info}<span>Gardez cette page ouverte. Le fichier se télécharge à la fin.</span></div></div>`,
+  `<span class='btn outline sm'>Annuler l'export</span>`)
+
+const donePanel = panel('Exporter les visites', `<span>Novembre 2026 · 13 colonnes</span>`,
+  `<div style='display:flex;flex-direction:column;gap:12px;padding:18px 0;align-items:flex-start'>
+    <span class='chip ok'>Terminé</span>
+    <strong style='font-size:15px'>« Visites 2026-11.xlsx » est téléchargé.</strong>
+    <span class='hint'>27 140 lignes. Vos colonnes sont gardées pour le prochain export.</span></div>`,
+  `<span class='btn dark sm'>Fermer</span>`)
+
+// Frame 5: no right, no button; the API would answer 403.
+const noRight = `<div class='col' style='max-width:900px'>${ordersList(false)}<div class='why'>${I.info}<span>Karim (délégué) n'a pas « Exporter » sur les bons de commande : pas de bouton. Un appel d'export direct à l'API est refusé (403).</span></div></div>`
+
+// Frame 6: the roles screen, the new « Exporter » chip on each of the six rows.
+const accessRow = (name, dots, extras) => `<div class='row'><span><strong>${name}</strong><br>${extras.map(([t, on, isNew]) => `<span class='xchip ${on ? 'on' : ''} ${isNew ? 'new' : ''}'>${t}</span>`).join('')}</span>${dots.map(on => `<span><i class='ck ${on ? 'on' : ''}'></i></span>`).join('')}</div>`
+const access = `<div class='col'>
+<div><div class='crumbs'>Studio › Rôles</div><h1 class='title display' style='font-size:34px'>Superviseur régional</h1></div>
+<div class='access'>
+  <div class='row head'><span>Ressource</span><span>Voir</span><span>Ajouter</span><span>Modifier</span><span>Supprimer</span></div>
+  ${accessRow('Visites', [1, 1, 1, 1], [['Exporter', 1, 1]])}
+  ${accessRow('Bons de commande', [1, 1, 1, 1], [['Valider', 1], ['Facturer', 0], ['Exporter', 1, 1]])}
+  ${accessRow('Campagnes (et matériel promotionnel)', [1, 0, 0, 0], [['Exporter', 1, 1]])}
+  ${accessRow('Événements', [1, 1, 1, 0], [['Exporter', 1, 1]])}
+  ${accessRow('Coaching', [1, 0, 0, 0], [['Exporter', 1, 1]])}
+</div>
+<div class='hint'>« Exporter » est un nouveau droit, à côté des droits spéciaux existants (Valider, Facturer). Coché au départ pour les superviseurs, managers, contrôle de gestion et admins ; décoché pour les délégués.</div></div>`
+
+// Frame 7: the proposed columns of each list. Bold = not shown on the list's screen today.
+const L = (title, sub, names, extra) => `<div class='card'><h3>${title}</h3><span class='hint'>${sub}</span><ol>${names.map(n => `<li class='${extra.includes(n) ? 'new' : ''}'>${n}</li>`).join('')}</ol></div>`
+const lists = `<div class='lists'>
+${L('Visites', 'Visites · un mois au plus', VISIT_COLS, ['Heure', 'Type', 'Spécialité', 'Établissement', 'Commune', 'Wilaya', 'Motif d’annulation', 'Ajoutée le'])}
+${L('Bons de commande', 'Commandes › Bons de commande', ORDER_COLS, ["Type d'acheteur", 'Wilaya', 'Produits', 'Boîtes payées', 'Boîtes gratuites', 'Total HT', 'Remise', 'Ajoutée le'])}
+${L('Campagnes', 'Campagnes', ['Code', 'Campagne', 'Début', 'Fin', 'Équipes', 'Professionnels cochés', 'État', 'Ajoutée le'], ['Début', 'Fin'])}
+${L('Événements', 'Événements', ['Événement', 'Type', 'Début', 'Fin', 'Wilaya', 'Campagne', 'Organisateur', 'Participants', 'Invités', 'Budget', 'Statut', 'Ajouté le'], ['Type', 'Début', 'Fin'])}
+${L('Matériel promotionnel', 'Campagnes › Matériel', ['Personne', 'Matériel', 'Campagne', 'Début', 'Fin', 'Donné', 'Remis', 'Reste', 'Avancement %'], ['Début', 'Fin'])}
+${L('Programmes de coaching', 'Coaching › Programmes', ['Programme', 'Début', 'Fin', 'Coachs', 'Coachés', 'Sections', 'Séances ouvertes', 'État', 'Ajouté le'], ['Début', 'Fin'])}
+${L('Séances de coaching', 'Coaching › Séances', ['Jour', 'Personne', 'Coach', 'Programme', 'État', 'Score'], [])}
+<div class='card'><h3>Dans le fichier</h3><span class='hint'>Pour toutes les listes</span><ol><li>Une feuille, nommée comme la liste</li><li>La première ligne = les noms des colonnes choisies</li><li>Montants et quantités en nombres</li><li>Dates au format date</li><li>Textes dans la langue de la personne</li></ol></div>
+</div>`
+
+const ORDER_TABS = ['Bons de commande', 'Offres commerciales', 'Packs de commande', 'Réglages']
+const VISIT_TABS = ['Planning', 'Visites', 'Tournées']
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Un bouton « Exporter » sur la liste</strong>, à côté du bouton d'ajout, pour qui a le droit. Ici les bons de commande, filtrés sur « Validées » et Karim Saadi.`) + frame('Commandes', ORDER_TABS, 'Bons de commande', 'NB', ordersList(), 560),
+  label(2, `<strong>Le panneau d'export.</strong> Il rappelle les filtres et le nombre de lignes, puis les colonnes : toutes cochées la première fois ; ici Nadia a décoché « Source » et « Boîtes gratuites ».`) + frame('Commandes', ORDER_TABS, 'Bons de commande', 'NB', ordersList() + ordersPanel, 900),
+  label(3, `<strong>Les visites : un mois à la fois.</strong> Le mois se choisit dans le panneau ; les autres filtres de la liste s'appliquent.`) + frame('Visites', VISIT_TABS, 'Visites', 'NB', visitsList + visitsPanel, 880),
+  label(4, `<strong>L'avancement, puis le fichier.</strong> Une barre pendant la lecture (55 pages de 500) ; « Annuler l'export » arrête sans fichier. À la fin, le fichier se télécharge.`) + frame('Visites', VISIT_TABS, 'Visites', 'NB', `<div class='col'></div>` + progressPanel + donePanel, 460),
+  label(5, `<strong>Sans le droit</strong> : pas de bouton. Karim (délégué) voit ses commandes, sans « Exporter ».`) + frame('Commandes', ORDER_TABS, 'Bons de commande', 'KS', noRight, 560),
+  label(6, `<strong>Le nouveau droit dans les rôles</strong> : « Exporter » sur chacune des listes, à côté des droits spéciaux (pointillés = nouveau).`) + frame('Studio', [], '', 'AD', access, 560),
+  label(7, `<strong>Les colonnes proposées pour chaque liste.</strong> En gras : pas affichées dans la liste à l'écran aujourd'hui, ajoutées dans l'export.`) + lists,
+].join('')
+</script></body></html>

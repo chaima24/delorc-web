@@ -6,17 +6,17 @@ import type { ListParams } from '@/api/tenant/geography'
 import { fetchTerritories, fetchTerritory, fetchTerritoryCounts, type Territory } from '@/api/tenant/territories'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
 import DlSkeleton from '@/components/DlSkeleton.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useHcpLookups } from '@/views/tenant/hcps/useHcpLookups'
 import { STUDIO_DEFAULT_SORT, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
-import { today } from '@/views/tenant/users/userDisplay'
 import TerritoryPanel from './TerritoryPanel.vue'
 import { personName, useTerritoryText } from './territoryText'
 import { treeRows } from './territoryTree'
@@ -137,29 +137,26 @@ const columns = [
   { key: 'children', label: t('territories.columns.under'), align: 'end' as const, secondary: true },
 ]
 
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allTerritories({ sort: sort.value || STUDIO_DEFAULT_SORT, details: 1, ...queryOf(search.value.trim(), filters) })
-    await exportToXlsx(rows.map(territory => ({
-      [t('territories.fields.name')]: territory.name,
-      [t('territories.fields.parent')]: territory.parent?.name ?? '',
-      [t('territories.fields.sector')]: territory.sector ?? '',
-      ...Object.fromEntries((territory.covers ?? []).map(cover => [cover.name, cover.items.map(item => item.name).join(', ')])),
-      [t('territories.covers.residence')]: (territory.zones ?? []).map(zone => `${zone.name}: ${text.zone(zone.type)}`).join(', '),
-      [t('territories.columns.people')]: (territory.people ?? []).map(row => personName(row.user)).join(', '),
-      [t('territories.columns.hcps')]: territory.hcps_count ?? 0,
-      [t('territories.fields.description')]: territory.description ?? '',
-    })), `${t('territories.title')} ${today()}`, t('territories.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('territories.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+const exportColumns = computed<ExportColumn<Territory>[]>(() => [
+  { key: 'territories.fields.name', label: t('territories.fields.name'), value: territory => territory.name },
+  { key: 'territories.fields.parent', label: t('territories.fields.parent'), value: territory => territory.parent?.name ?? '' },
+  { key: 'territories.fields.sector', label: t('territories.fields.sector'), value: territory => territory.sector ?? '' },
+  { key: 'group3', label: t('export.col.zones'), spread: territory => Object.fromEntries((territory.covers ?? []).map(cover => [cover.name, cover.items.map(item => item.name).join(', ')])) },
+  { key: 'territories.covers.residence', label: t('territories.covers.residence'), value: territory => (territory.zones ?? []).map(zone => `${zone.name}: ${text.zone(zone.type)}`).join(', ') },
+  { key: 'territories.columns.people', label: t('territories.columns.people'), value: territory => (territory.people ?? []).map(row => personName(row.user)).join(', ') },
+  { key: 'territories.columns.hcps', label: t('territories.columns.hcps'), value: territory => territory.hcps_count ?? 0 },
+  { key: 'territories.fields.description', label: t('territories.fields.description'), value: territory => territory.description ?? '' },
+])
+const readRows = readAllPages<Territory>(page => fetchTerritories({ page, sort: sort.value || STUDIO_DEFAULT_SORT, details: 1, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
 </script>
 
 <template>
@@ -170,7 +167,7 @@ async function exportList() {
         <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('territories.title') }}</h1>
       </div>
       <div class="flex gap-2.5">
-        <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="canStore('territories')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('territories.add.button') }}</DlButton>
       </div>
     </div>
@@ -290,6 +287,16 @@ async function exportList() {
       </div>
 
       <TerritoryPanel v-if="selected" v-model:open="open" :territory="selected" @changed="onChanged" @deleted="onDeleted" @open="show" />
+      <ExportPanel
+        v-model:open="exportOpen"
+        list="territories"
+        :title="t('export.titleOf', { list: t('territories.title') })"
+        :columns="exportColumns"
+        :read="readRows"
+        :count="total"
+        :file-name="exportFileName(t('territories.title'))"
+        :sheet-name="t('territories.title')"
+      />
     </div>
 
     <div v-if="canStore('territories')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

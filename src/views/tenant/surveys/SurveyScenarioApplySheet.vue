@@ -7,13 +7,15 @@ import {
   type ApplyPreview, type ApplyResult, type ApplyRow, type ApplyState, type Scenario, type SegmentRef, type Survey,
 } from '@/api/tenant/surveys'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSegmented from '@/components/DlSegmented.vue'
 import DlSheet from '@/components/DlSheet.vue'
 import DlSkeleton from '@/components/DlSkeleton.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { exportFileName, readOnce, type ExportColumn } from '@/composables/useExport'
+import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useSurveyText } from './surveyDisplay'
 
@@ -93,33 +95,33 @@ async function apply() {
   }
 }
 
-const exporting = ref(false)
+const auth = useAuthStore()
+// « Exporter » (docs/api/exports.md): the rows of the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('surveys.export'))
+const exportOpen = ref(false)
 const name = (segment: SegmentRef | null) => segment?.name ?? t('cycles.segment.none')
-async function download(which: ApplyState = state.value) {
-  exporting.value = true
-  try {
-    const all = await exportApplyRows(props.survey.id, props.scenario.id, { ...filters(which), 'filter[search]': undefined })
-    await exportToXlsx(all.map(row => ({
-      [t('surveys.answers.xl.user')]: row.user.full_name,
-      [t('surveys.answers.xl.hcp')]: row.hcp.name,
-      [t('surveys.answers.xl.speciality')]: row.speciality ?? '',
-      [t('surveys.scenarios.region')]: row.region ?? '',
-      [t('surveys.apply.xl.now')]: row.current ? row.current.name : '',
-      [t('surveys.scenarios.segment')]: name(row.segmentation),
-      [t('surveys.apply.state.label')]: t(`surveys.apply.state.${row.state}`),
-    })), `${props.scenario.name} · ${t(`surveys.apply.state.${which}`)}`, props.scenario.name)
-  }
-  catch (error) {
-    toast.error(errorMessage(error) ?? t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// Which rows: the state shown, or « missing » after applying.
+const exportWhich = ref<ApplyState>(state.value)
+function startExport(which: ApplyState = state.value) {
+  exportWhich.value = which
+  exportOpen.value = true
 }
+const exportColumns = computed<ExportColumn<ApplyRow>[]>(() => [
+  { key: 'user', label: t('surveys.answers.xl.user'), value: row => row.user.full_name },
+  { key: 'hcp', label: t('surveys.answers.xl.hcp'), value: row => row.hcp.name },
+  { key: 'speciality', label: t('surveys.answers.xl.speciality'), value: row => row.speciality },
+  { key: 'region', label: t('surveys.scenarios.region'), value: row => row.region },
+  { key: 'now', label: t('surveys.apply.xl.now'), value: row => row.current?.name },
+  { key: 'segment', label: t('surveys.scenarios.segment'), value: row => name(row.segmentation) },
+  { key: 'state', label: t('surveys.apply.state.label'), value: row => t(`surveys.apply.state.${row.state}`) },
+])
+const readRows = readOnce<ApplyRow>(() => exportApplyRows(props.survey.id, props.scenario.id, { ...filters(exportWhich.value), 'filter[search]': undefined }))
 </script>
 
 <template>
   <DlSheet v-model:open="open" size="lg" :title="t('surveys.apply.title')" :description="`${scenario.name} · ${survey.name}`">
+    <div class="flex items-start gap-5">
+    <div class="min-w-0 flex-1">
     <div v-if="result" class="flex flex-col gap-4 text-[13.5px]">
       <h3 class="text-base font-bold">{{ t('surveys.apply.writtenTitle') }}</h3>
       <p>{{ t('surveys.apply.written', { count: n(result.changed), cycles: n(result.cycles.length) }, result.changed) }}</p>
@@ -165,7 +167,7 @@ async function download(which: ApplyState = state.value) {
         <DlSegmented v-model="state" :label="t('surveys.apply.state.label')" :items="states" />
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="w-60 max-md:w-full"><DlInput v-model="search" :label="t('surveys.scenarios.searchRows')" :placeholder="t('surveys.scenarios.searchRows')" icon="tabler-search" hide-label /></div>
-          <DlButton size="sm" variant="outline" icon="tabler-file-spreadsheet" class="ms-auto" :loading="exporting" :disabled="!preview.counts[state]" @click="download()">{{ t('surveys.answers.export') }}</DlButton>
+          <DlButton v-if="canExport" size="sm" variant="outline" icon="tabler-download" class="ms-auto" :disabled="!preview.counts[state]" @click="startExport()">{{ t('surveys.answers.export') }}</DlButton>
         </div>
         <p v-if="state === 'missing'" class="rounded-xl bg-dl-pending/10 px-3 py-2 text-xs text-dl-pending">{{ t('surveys.apply.missingHint') }}</p>
         <DlDataList :label="t('surveys.apply.title')" :columns="columns" :rows="rows" :row-key="row => `${row.user.id}-${row.hcp.id}`" :loading="loading" :empty-title="t('surveys.scenarios.noRows')">
@@ -195,9 +197,22 @@ async function download(which: ApplyState = state.value) {
       </section>
     </div>
 
+    </div>
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="survey-apply"
+      :title="t('export.titleOf', { list: scenario.name })"
+      :columns="exportColumns"
+      :read="readRows"
+      :count="null"
+      :file-name="exportFileName(`${scenario.name} · ${t(`surveys.apply.state.${exportWhich}`)}`)"
+      :sheet-name="scenario.name"
+    />
+    </div>
+
     <template #footer>
       <template v-if="result">
-        <DlButton v-if="result.missing" variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" @click="download('missing')">{{ t('surveys.apply.exportMissing') }}</DlButton>
+        <DlButton v-if="result.missing && canExport" variant="outline" icon="tabler-download" @click="startExport('missing')">{{ t('surveys.apply.exportMissing') }}</DlButton>
         <DlButton variant="primary" class="ms-auto" @click="open = false">{{ t('surveys.apply.close') }}</DlButton>
       </template>
       <template v-else>

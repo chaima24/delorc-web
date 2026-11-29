@@ -10,6 +10,9 @@ import DlRecordPanel from '@/components/DlRecordPanel.vue'
 import DlSkeleton from '@/components/DlSkeleton.vue'
 import DlSegmented from '@/components/DlSegmented.vue'
 import { useToast } from '@/composables/useToast'
+import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import { useCampaignText } from '@/views/tenant/campaigns/campaignDisplay'
 
@@ -63,6 +66,7 @@ const open = ref(false)
 const picked = ref<MaterialStock | null>(null)
 const detail = ref<MaterialStock | null>(null)
 async function show(row: MaterialStock) {
+  exportOpen.value = false
   picked.value = row
   detail.value = null
   open.value = true
@@ -83,6 +87,28 @@ const panelFigures = computed(() => {
   ] : []
 })
 
+// « Exporter » (docs/api/exports.md): the lines of the chosen period and type, the chosen columns.
+const canExport = computed(() => auth.can('campaigns.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
+}
+const exportColumns = computed<ExportColumn<MaterialStock>[]>(() => [
+  { key: 'person', label: t('materials.columns.person'), value: row => row.user.full_name },
+  { key: 'materiel', label: t('materials.columns.materiel'), value: row => row.materiel.name },
+  { key: 'brand', label: t('export.col.brand'), value: row => row.brand.name },
+  { key: 'campaign', label: t('materials.columns.campaign'), value: row => row.campaign.name },
+  { key: 'start', label: t('export.col.start'), value: row => row.start_date },
+  { key: 'end', label: t('export.col.end'), value: row => row.end_date },
+  { key: 'given', label: t('materials.columns.given'), value: row => row.quantity },
+  { key: 'carried', label: t('materials.columns.carried'), value: row => row.carried },
+  { key: 'handed_out', label: t('materials.columns.handedOut'), value: row => row.handed_out },
+  { key: 'left', label: t('materials.columns.left'), value: row => row.left },
+  { key: 'progress', label: t('export.col.progress'), value: row => Math.round(share(row)) },
+])
+const readStocks = readAllPages<MaterialStock>(page => fetchMaterialStocks({ page, 'filter[state]': state.value, 'filter[type]': type.value, ...EXPORT_PAGE }))
+
 const share = (row: MaterialStock) => {
   const all = row.quantity + row.carried
   return all ? (row.handed_out / all) * 100 : 0
@@ -99,6 +125,7 @@ const share = (row: MaterialStock) => {
     <div class="flex flex-wrap items-center gap-2.5">
       <DlSegmented v-model="state" :label="t('materials.columns.period')" :items="stateItems" />
       <DlSegmented v-model="type" :label="t('materials.columns.type')" :items="typeItems" />
+      <DlButton v-if="canExport" variant="outline" class="ms-auto" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
     </div>
     <!-- The panel sits beside the table, its top level with the table's. -->
     <div class="flex items-start gap-5">
@@ -155,6 +182,16 @@ const share = (row: MaterialStock) => {
       <p v-if="picked.carried_out" class="text-xs text-dl-muted">{{ t('materials.page.carriedOut', { count: n(picked.carried_out) }) }}</p>
     </div>
   </DlRecordPanel>
+  <ExportPanel
+    v-model:open="exportOpen"
+    list="material-stocks"
+    :title="t('export.titleOf', { list: t('materials.stocks.title') })"
+    :columns="exportColumns"
+    :read="readStocks"
+    :count="total"
+    :file-name="exportFileName(t('materials.stocks.title'))"
+    :sheet-name="t('materials.stocks.title')"
+    />
     </div>
   </div>
 </template>

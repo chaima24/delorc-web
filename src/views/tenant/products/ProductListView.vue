@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMountedAndFocus } from '@/composables/refreshOnFocus'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchAllBrands } from '@/api/tenant/brands'
@@ -8,15 +8,15 @@ import type { ListParams } from '@/api/tenant/geography'
 import { fetchProduct, fetchProducts, fetchTherapeuticAreas, type Product } from '@/api/tenant/products'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { STUDIO_DEFAULT_SORT, useAddedColumn, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
-import { today } from '@/views/tenant/users/userDisplay'
 import ProductCreatePanel from './ProductCreatePanel.vue'
 import ProductReadPanel from './ProductReadPanel.vue'
 import ProductThumb from './ProductThumb.vue'
@@ -133,42 +133,31 @@ const columns = [
 ]
 
 /** Every page of the list, 100 rows at a time, with the free units. */
-async function allRows(): Promise<Product[]> {
-  const rows: Product[] = []
-  for (let pageNumber = 1; ; pageNumber++) {
-    const result = await fetchProducts({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, include: 'brand,ugs', ...queryOf(search.value.trim(), filters) })
-    rows.push(...result.items)
-    if (!result.items.length || rows.length >= result.total) return rows
-  }
-}
+const readRows = readAllPages<Product>(page => fetchProducts({ page, sort: sort.value || STUDIO_DEFAULT_SORT, include: 'brand,ugs', ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
 
 // Export: every product matching the filters (all pages), in the viewer's language.
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allRows()
-    await exportToXlsx(rows.map(product => ({
-      [t('products.fields.name')]: product.name,
-      [t('products.fields.brand')]: product.brand?.name ?? '',
-      [t('products.fields.area')]: product.therapeutic_area ?? '',
-      [t('products.fields.perBox')]: product.per_box ?? '',
-      [t('products.fields.price')]: product.price == null ? '' : Number(product.price),
-      [t('products.fields.vat')]: product.vat == null ? '' : Number(product.vat),
-      ...Object.fromEntries(PRICE_FIELDS.map(key => [t(`products.fields.${key}`), product[key] == null ? '' : Number(product[key])])),
-      [t('products.fields.strategic')]: text.yesNo(product.strategic),
-      [t('products.fields.discountable')]: text.yesNo(product.us_discountable),
-      [t('products.fields.ugs')]: (product.ugs ?? []).join(', '),
-      [t('studio.list.added')]: product.created_at?.slice(0, 10) ?? '',
-    })), `${t('products.title')} ${today()}`, t('products.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters (all pages), with the columns the person chooses.
+const canExport = computed(() => auth.can('products.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
+const exportColumns = computed<ExportColumn<Product>[]>(() => [
+  { key: 'products.fields.name', label: t('products.fields.name'), value: product => product.name },
+  { key: 'products.fields.brand', label: t('products.fields.brand'), value: product => product.brand?.name ?? '' },
+  { key: 'products.fields.area', label: t('products.fields.area'), value: product => product.therapeutic_area ?? '' },
+  { key: 'products.fields.perBox', label: t('products.fields.perBox'), value: product => product.per_box ?? '' },
+  { key: 'products.fields.price', label: t('products.fields.price'), value: product => product.price == null ? '' : Number(product.price) },
+  { key: 'products.fields.vat', label: t('products.fields.vat'), value: product => product.vat == null ? '' : Number(product.vat) },
+  { key: 'group6', label: t('export.col.prices'), spread: product => Object.fromEntries(PRICE_FIELDS.map(key => [t(`products.fields.${key}`), product[key] == null ? '' : Number(product[key])])) },
+  { key: 'products.fields.strategic', label: t('products.fields.strategic'), value: product => text.yesNo(product.strategic) },
+  { key: 'products.fields.discountable', label: t('products.fields.discountable'), value: product => text.yesNo(product.us_discountable) },
+  { key: 'products.fields.ugs', label: t('products.fields.ugs'), value: product => (product.ugs ?? []).join(', ') },
+  { key: 'studio.list.added', label: t('studio.list.added'), value: product => product.created_at?.slice(0, 10) ?? '' },
+])
 </script>
 
 <template>
@@ -181,7 +170,7 @@ async function exportList() {
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('products.title') }}</h1>
         </div>
         <div class="flex gap-2.5">
-          <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
           <DlButton v-if="auth.can('products.create')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add()">{{ t('products.add.button') }}</DlButton>
         </div>
       </div>
@@ -250,6 +239,16 @@ async function exportList() {
 
     <ProductCreatePanel v-if="adding" v-model:open="open" :from="duplicateOf" @created="onCreated" />
     <ProductReadPanel v-else-if="selected" v-model:open="open" :product="selected" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="products"
+      :title="t('export.titleOf', { list: t('products.title') })"
+      :columns="exportColumns"
+      :read="readRows"
+      :count="total"
+      :file-name="exportFileName(t('products.title'))"
+      :sheet-name="t('products.title')"
+    />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="auth.can('products.create')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

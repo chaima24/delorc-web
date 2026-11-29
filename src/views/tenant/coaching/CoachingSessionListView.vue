@@ -9,6 +9,8 @@ import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import { roleLabel } from '@/views/tenant/settings/shared/lookups'
 import { useStudioList } from '@/views/tenant/settings/shared/useStudioList'
@@ -24,15 +26,14 @@ const text = useSessionText()
 const canPlan = computed(() => auth.can('coaching-sessions.create'))
 
 const ALL = 'all'
-const list = useStudioList<CoachingSession, { state: string | null; month: string | null }>(
-  ({ page, perPage, search, sort, filters }) => fetchCoachingSessions({
-    page,
-    per_page: perPage,
-    sort,
-    'filter[search]': search || undefined,
-    'filter[state]': filters.state ?? undefined,
-    'filter[month]': filters.month ?? undefined,
-  }),
+type Filters = { state: string | null; month: string | null }
+const filterParams = (search: string, filters: Filters) => ({
+  'filter[search]': search || undefined,
+  'filter[state]': filters.state ?? undefined,
+  'filter[month]': filters.month ?? undefined,
+})
+const list = useStudioList<CoachingSession, Filters>(
+  ({ page, perPage, search, sort, filters }) => fetchCoachingSessions({ page, per_page: perPage, sort, ...filterParams(search, filters) }),
   { state: null, month: null },
 )
 const { page, perPage, search, sort, filters, items, total, loading } = list
@@ -63,6 +64,23 @@ const columns = computed(() => [
 
 const open = ref(false)
 const openPage = (row: CoachingSession | CoachingSessionPage) => router.push({ name: 'tenant-coaching-session', params: { id: row.id } })
+
+// « Exporter » (docs/api/exports.md): the filtered sessions, the chosen columns.
+const canExport = computed(() => auth.can('coaching-sessions.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
+}
+const exportColumns = computed<ExportColumn<CoachingSession>[]>(() => [
+  { key: 'date', label: t('coaching.sessions.columns.day'), value: row => row.date },
+  { key: 'person', label: t('coaching.sessions.columns.person'), value: row => row.medical_rep?.full_name },
+  { key: 'coach', label: t('coaching.sessions.columns.coach'), value: row => row.coach?.full_name },
+  { key: 'program', label: t('coaching.columns.program'), value: row => row.coaching?.name },
+  { key: 'state', label: t('coaching.columns.state'), value: row => text.state(row) },
+  { key: 'score', label: t('coaching.sessions.columns.score'), value: row => row.score },
+])
+const readSessions = readAllPages<CoachingSession>(page => fetchCoachingSessions({ page, sort: sort.value ?? undefined, ...filterParams(search.value.trim(), filters), ...EXPORT_PAGE }))
 </script>
 
 <template>
@@ -74,7 +92,10 @@ const openPage = (row: CoachingSession | CoachingSessionPage) => router.push({ n
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('coaching.sessions.title') }}</h1>
           <p class="text-[13px] text-dl-muted">{{ t(canPlan ? 'coaching.sessions.subtitleCoach' : 'coaching.sessions.subtitlePerson') }}</p>
         </div>
-        <DlButton v-if="canPlan" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="open = true">{{ t('coaching.sessions.plan.button') }}</DlButton>
+        <div class="flex flex-wrap gap-2">
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
+          <DlButton v-if="canPlan" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="open = true">{{ t('coaching.sessions.plan.button') }}</DlButton>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -134,5 +155,15 @@ const openPage = (row: CoachingSession | CoachingSessionPage) => router.push({ n
     </div>
 
     <CoachingSessionPlanPanel v-if="open" v-model:open="open" @created="openPage" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="coaching-sessions"
+      :title="t('export.titleOf', { list: t('coaching.sessions.title') })"
+      :columns="exportColumns"
+      :read="readSessions"
+      :count="total"
+      :file-name="exportFileName(t('coaching.sessions.title'))"
+      :sheet-name="t('coaching.sessions.title')"
+    />
   </div>
 </template>

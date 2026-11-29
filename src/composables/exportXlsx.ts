@@ -7,6 +7,7 @@ export async function exportToXlsx(rows: Record<string, unknown>[], filename: st
   const XLSX = await import('xlsx')
   const book = XLSX.utils.book_new()
   // Excel allows 31 characters in a sheet name.
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), sheetName.slice(0, 31))
+  // Dates are real dates, shown day first (useExport's cellValue makes them).
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows, { dateNF: 'dd/mm/yyyy' }), sheetName.slice(0, 31))
   XLSX.writeFile(book, `${filename}.xlsx`)
 }

@@ -7,17 +7,18 @@ import type { ListParams } from '@/api/tenant/geography'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
+import { today } from '@/views/tenant/users/userDisplay'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { avatarName, useHcpText } from '@/views/tenant/hcps/hcpForm'
 import { STUDIO_DEFAULT_SORT, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
 import { useUsers } from '@/views/tenant/territories/useTerritoryLookups'
-import { today } from '@/views/tenant/users/userDisplay'
 import ConsentAskPanel from './ConsentAskPanel.vue'
 import ConsentPanel from './ConsentPanel.vue'
 import { STATE_TONES, useConsentText } from './consentText'
@@ -155,33 +156,25 @@ const columns = [
   { key: 'signed', label: t('consents.columns.answered'), secondary: true },
 ]
 
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows: Consent[] = []
-    for (let pageNumber = 1; ; pageNumber++) {
-      const result = await fetchConsents({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters) })
-      rows.push(...result.items)
-      if (!result.items.length || rows.length >= result.total) break
-    }
-    await exportToXlsx(rows.map(consent => ({
-      [t('hcps.columns.professional')]: consent.hcp?.name ?? '',
-      [t('consents.columns.answer')]: text.state(consent.state),
-      [t('consents.columns.asked')]: consent.created_at?.slice(0, 10) ?? '',
-      [t('consents.columns.askedBy')]: text.person(consent.requested_by) ?? '',
-      [t('consents.columns.answered')]: consent.signed_at ?? '',
-      [t('hcps.fields.email')]: consent.email ?? '',
-      [t('hcps.fields.phone')]: consent.phone ?? '',
-    })), `${t('consents.title')} ${today()}`, t('consents.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('consents.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+const exportColumns = computed<ExportColumn<Consent>[]>(() => [
+  { key: 'hcps.columns.professional', label: t('hcps.columns.professional'), value: consent => consent.hcp?.name ?? '' },
+  { key: 'consents.columns.answer', label: t('consents.columns.answer'), value: consent => text.state(consent.state) },
+  { key: 'consents.columns.asked', label: t('consents.columns.asked'), value: consent => consent.created_at?.slice(0, 10) ?? '' },
+  { key: 'consents.columns.askedBy', label: t('consents.columns.askedBy'), value: consent => text.person(consent.requested_by) ?? '' },
+  { key: 'consents.columns.answered', label: t('consents.columns.answered'), value: consent => consent.signed_at ?? '' },
+  { key: 'hcps.fields.email', label: t('hcps.fields.email'), value: consent => consent.email ?? '' },
+  { key: 'hcps.fields.phone', label: t('hcps.fields.phone'), value: consent => consent.phone ?? '' },
+])
+const readRows = readAllPages<Consent>(page => fetchConsents({ page, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
 </script>
 
 <template>
@@ -192,7 +185,7 @@ async function exportList() {
         <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('consents.title') }}</h1>
       </div>
       <div class="flex gap-2.5">
-        <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="canStore('consents')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="ask">{{ t('consents.ask.button') }}</DlButton>
       </div>
     </div>
@@ -263,6 +256,16 @@ async function exportList() {
 
       <ConsentAskPanel v-if="asking" v-model:open="open" @created="onCreated" />
       <ConsentPanel v-else-if="selected" v-model:open="open" :consent="selected" @changed="onChanged" @deleted="onDeleted" />
+      <ExportPanel
+        v-model:open="exportOpen"
+        list="consents"
+        :title="t('export.titleOf', { list: t('consents.title') })"
+        :columns="exportColumns"
+        :read="readRows"
+        :count="total"
+        :file-name="exportFileName(t('consents.title'))"
+        :sheet-name="t('consents.title')"
+      />
     </div>
 
     <div v-if="canStore('consents')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

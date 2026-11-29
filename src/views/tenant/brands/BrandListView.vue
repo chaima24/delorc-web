@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchBrand, fetchBrands, type Brand } from '@/api/tenant/brands'
 import type { ListParams } from '@/api/tenant/geography'
 import { fetchAllTeams, type Team } from '@/api/tenant/teams'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
-import { useToast } from '@/composables/useToast'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import { STUDIO_DEFAULT_SORT, useAddedColumn, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
-import { today } from '@/views/tenant/users/userDisplay'
 import BrandCreatePanel from './BrandCreatePanel.vue'
 import BrandPanel from './BrandPanel.vue'
 import { onMountedAndFocus } from '@/composables/refreshOnFocus'
@@ -23,7 +22,6 @@ import { onMountedAndFocus } from '@/composables/refreshOnFocus'
 // Mockup: docs/design/studio-mockups/Brands.html
 const { t, n } = useI18n()
 const auth = useAuthStore()
-const toast = useToast()
 const teams = ref<Team[]>([])
 onMountedAndFocus(async () => { teams.value = await fetchAllTeams() })
 
@@ -92,35 +90,24 @@ const columns = [
 ]
 
 /** Every page of the list, 100 rows at a time. */
-async function allRows(): Promise<Brand[]> {
-  const rows: Brand[] = []
-  for (let pageNumber = 1; ; pageNumber++) {
-    const result = await fetchBrands({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters) })
-    rows.push(...result.items)
-    if (!result.items.length || rows.length >= result.total) return rows
-  }
-}
+const readRows = readAllPages<Brand>(page => fetchBrands({ page, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
 
 // Export: every brand matching the filters (all pages), in the viewer's language.
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allRows()
-    await exportToXlsx(rows.map(brand => ({
-      [t('brands.fields.name')]: brand.name,
-      [t('brands.columns.products')]: brand.products_count ?? 0,
-      [t('brands.columns.teams')]: (brand.teams ?? []).map(team => team.name).join(', '),
-      [t('studio.list.added')]: brand.created_at?.slice(0, 10) ?? '',
-    })), `${t('brands.title')} ${today()}`, t('brands.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters (all pages), with the columns the person chooses.
+const canExport = computed(() => auth.can('brands.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
+const exportColumns = computed<ExportColumn<Brand>[]>(() => [
+  { key: 'brands.fields.name', label: t('brands.fields.name'), value: brand => brand.name },
+  { key: 'brands.columns.products', label: t('brands.columns.products'), value: brand => brand.products_count ?? 0 },
+  { key: 'brands.columns.teams', label: t('brands.columns.teams'), value: brand => (brand.teams ?? []).map(team => team.name).join(', ') },
+  { key: 'studio.list.added', label: t('studio.list.added'), value: brand => brand.created_at?.slice(0, 10) ?? '' },
+])
 </script>
 
 <template>
@@ -133,7 +120,7 @@ async function exportList() {
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('brands.title') }}</h1>
         </div>
         <div class="flex gap-2.5">
-          <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
           <DlButton v-if="auth.can('brands.create')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('brands.add.button') }}</DlButton>
         </div>
       </div>
@@ -194,6 +181,16 @@ async function exportList() {
 
     <BrandCreatePanel v-if="adding" v-model:open="open" @created="onCreated" />
     <BrandPanel v-else-if="selected" v-model:open="open" :brand="selected" @changed="onChanged" @deleted="onDeleted" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="brands"
+      :title="t('export.titleOf', { list: t('brands.title') })"
+      :columns="exportColumns"
+      :read="readRows"
+      :count="total"
+      :file-name="exportFileName(t('brands.title'))"
+      :sheet-name="t('brands.title')"
+    />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="auth.can('brands.create')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

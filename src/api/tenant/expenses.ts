@@ -206,9 +206,9 @@ function appendDay(form: FormData, day: ExpensePayload, prefix = ''): void {
 /** The preview takes JSON: no files. */
 const withoutFiles = <T extends ExpenseDayInput>(day: T) => ({ ...day, costs: day.costs.map(({ receipt: _receipt, ...cost }) => cost) })
 
-export const fetchExpenseBoard = (params: { month: string; team_id?: number }) => data<ExpenseBoard>(client.get('/expenses/board', { params }))
+export const fetchExpenseBoard = (params: { month: string; team_id?: number; export?: number }) => data<ExpenseBoard>(client.get('/expenses/board', { params }))
 
-export const fetchExpenseMonth = (params: { month: string; user_id?: number }) => data<ExpenseMonth>(client.get('/expenses/month', { params }))
+export const fetchExpenseMonth = (params: { month: string; user_id?: number; export?: number }) => data<ExpenseMonth>(client.get('/expenses/month', { params }))
 
 export const fetchExpenseDay = (id: number) => data<ExpenseDay>(client.get(`/expenses/${id}`))
 

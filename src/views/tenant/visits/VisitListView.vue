@@ -10,8 +10,12 @@ import DlButton from '@/components/DlButton.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
+import DlIconButton from '@/components/DlIconButton.vue'
 import DlSelect from '@/components/DlSelect.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import { onMountedAndFocus } from '@/composables/refreshOnFocus'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
+import { shiftMonth } from '@/views/tenant/activities/activityDisplay'
 import { useAuthStore } from '@/stores/auth'
 import { STUDIO_DEFAULT_SORT, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
 import { useVisitText } from './visitDisplay'
@@ -20,19 +24,16 @@ import DlDateRangePicker from '@/components/DlDateRangePicker.vue'
 
 // Visites: planned, done and cancelled visits, yours and those of the people you see. Four figures, the list with
 // its filters, and a short panel; a visit opens on its own page. Mockup: docs/design/visits-mockups/Visits.html
-const { t, n } = useI18n()
+const { t, n, d } = useI18n()
 const auth = useAuthStore()
 const text = useVisitText()
 const canAdd = computed(() => auth.can('visits.create'))
 
 type Filters = { from: string | null; to: string | null; status: string | null; user: number | null; team: number | null; brand: number | null; canal: number | null; offList: string | null }
 const empty = (): Filters => ({ from: null, to: null, status: null, user: null, team: null, brand: null, canal: null, offList: null })
-const list = useStudioList<Visit, Filters>(
-  ({ page, perPage, search, sort, filters }) => fetchVisits({
-    page,
-    per_page: perPage,
-    // The shared list helper asks for its own default (newest id first): here the default is the newest day first.
-    sort: sort === STUDIO_DEFAULT_SORT ? '-visit_date' : sort,
+/** The list's filters as the API reads them; the export sends the same, with its month as the period. */
+function filterParams(search: string, filters: Filters) {
+  return {
     'filter[search]': search || undefined,
     'filter[from]': filters.from ?? undefined,
     'filter[to]': filters.to ?? undefined,
@@ -42,7 +43,12 @@ const list = useStudioList<Visit, Filters>(
     'filter[brand_id]': filters.brand ?? undefined,
     'filter[canal_id]': filters.canal ?? undefined,
     'filter[off_list]': filters.offList ?? undefined,
-  }),
+  }
+}
+// The shared list helper asks for its own default (newest id first): here the default is the newest day first.
+const sortOf = (sort: string) => (sort === STUDIO_DEFAULT_SORT ? '-visit_date' : sort)
+const list = useStudioList<Visit, Filters>(
+  ({ page, perPage, search, sort, filters }) => fetchVisits({ page, per_page: perPage, sort: sortOf(sort), ...filterParams(search, filters) }),
   empty(),
 )
 const { page, perPage, search, sort, filters, items, total, loading } = list
@@ -104,8 +110,50 @@ const open = ref(false)
 const selectedId = ref<number | null>(null)
 function show(row: Visit) {
   selectedId.value = row.id
+  exportOpen.value = false
   open.value = true
 }
+
+// « Exporter » (docs/api/exports.md): one month at a time, the list's other filters, the chosen columns.
+const canExport = computed(() => auth.can('visits.export'))
+const exportOpen = ref(false)
+const exportMonth = ref('')
+function startExport() {
+  exportMonth.value = (filters.from ?? new Date().toISOString()).slice(0, 7)
+  open.value = false
+  exportOpen.value = true
+}
+const monthName = computed(() => (exportMonth.value ? d(new Date(`${exportMonth.value}-15T12:00:00`), { month: 'long', year: 'numeric' }) : ''))
+const monthEnd = (month: string) => {
+  const [year, number] = month.split('-').map(Number)
+  return `${month}-${String(new Date(year!, number!, 0).getDate()).padStart(2, '0')}`
+}
+const targetType = (target: Visit['target']) => (target.kind ? t(`${target.type === 'hco' ? 'hcos' : 'hcps'}.types.${target.kind}`) : '')
+const exportColumns = computed<ExportColumn<Visit>[]>(() => [
+  { key: 'day', label: t('visits.fields.day'), value: row => row.visit_date },
+  { key: 'time', label: t('visits.fields.time'), value: row => row.visit_time },
+  { key: 'target', label: t('visits.columns.target'), value: row => row.target.name },
+  { key: 'type', label: t('hcps.fields.type'), value: row => targetType(row.target) },
+  { key: 'speciality', label: t('export.col.speciality'), value: row => row.target.speciality },
+  { key: 'commune', label: t('hcps.fields.commune'), value: row => row.target.commune },
+  { key: 'wilaya', label: t('hcps.fields.wilaya'), value: row => row.target.wilaya },
+  { key: 'user', label: t('visits.fields.person'), value: row => row.user?.full_name },
+  { key: 'team', label: t('users.columns.team'), value: row => row.user?.team },
+  { key: 'canal', label: t('visits.fields.canal'), value: row => row.canal?.name },
+  { key: 'brands', label: t('visits.blocks.brands'), value: row => row.brands.map(brand => brand.name).join(', ') },
+  { key: 'state', label: t('visits.columns.state'), value: row => text.state(row) },
+  { key: 'off_list', label: t('visits.offList'), value: row => (row.off_list ? t('products.yes') : t('products.no')) },
+  { key: 'cancel_reason', label: t('export.col.cancelReason'), value: row => row.cancel_reason?.name },
+  { key: 'created_at', label: t('studio.list.added'), value: row => row.created_at?.slice(0, 10) },
+])
+const readVisits = readAllPages<Visit>(page => fetchVisits({
+  page,
+  sort: sortOf(sort.value ?? STUDIO_DEFAULT_SORT),
+  ...filterParams(search.value.trim(), filters),
+  'filter[from]': `${exportMonth.value}-01`,
+  'filter[to]': monthEnd(exportMonth.value),
+  ...EXPORT_PAGE,
+}))
 </script>
 
 <template>
@@ -117,7 +165,10 @@ function show(row: Visit) {
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('visits.title') }}</h1>
           <p class="text-[13px] text-dl-muted">{{ t('visits.subtitle') }}</p>
         </div>
-        <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" :to="{ name: 'tenant-visit-new' }">{{ t('visits.add.button') }}</DlButton>
+        <div class="flex flex-wrap gap-2">
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" @click="startExport">{{ t('export.action') }}</DlButton>
+          <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" :to="{ name: 'tenant-visit-new' }">{{ t('visits.add.button') }}</DlButton>
+        </div>
       </div>
 
       <div v-if="summary && !open" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -213,5 +264,26 @@ function show(row: Visit) {
     </div>
 
     <VisitQuickPanel v-if="selectedId" v-model:open="open" :visit-id="selectedId" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="visits"
+      :title="t('export.titleOf', { list: t('visits.title') })"
+      :columns="exportColumns"
+      :read="readVisits"
+      :file-name="exportFileName(t('visits.title'), exportMonth)"
+      :sheet-name="t('visits.title')"
+    >
+      <template #fields>
+        <div class="flex flex-col gap-1.5">
+          <span class="text-[13px] font-semibold">{{ t('export.month') }}</span>
+          <div class="flex items-center gap-1 rounded-xl border border-dl-line px-1.5 py-1">
+            <DlIconButton icon="tabler-chevron-left" variant="ghost" :size="34" :label="t('activities.month.previous')" class="rtl:-scale-x-100" @click="exportMonth = shiftMonth(exportMonth, -1)" />
+            <strong class="flex-1 text-center text-sm first-letter:uppercase">{{ monthName }}</strong>
+            <DlIconButton icon="tabler-chevron-right" variant="ghost" :size="34" :label="t('activities.month.next')" class="rtl:-scale-x-100" @click="exportMonth = shiftMonth(exportMonth, 1)" />
+          </div>
+          <span class="text-xs text-dl-muted">{{ t('export.monthHint') }}</span>
+        </div>
+      </template>
+    </ExportPanel>
   </div>
 </template>

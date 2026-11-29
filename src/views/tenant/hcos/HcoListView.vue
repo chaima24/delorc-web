@@ -5,12 +5,13 @@ import { useRoute, useRouter } from 'vue-router'
 import type { ListParams } from '@/api/tenant/geography'
 import { HCO_TYPES, fetchHco, fetchHcoTypeCounts, fetchHcos, type Hco, type HcoType } from '@/api/tenant/hcos'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlIcon from '@/components/DlIcon.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useHcpLookups } from '@/views/tenant/hcps/useHcpLookups'
@@ -152,43 +153,32 @@ const columns = [
 ]
 
 /** Every page of the list, 100 rows at a time. */
-async function allRows(): Promise<Hco[]> {
-  const rows: Hco[] = []
-  for (let pageNumber = 1; ; pageNumber++) {
-    const result = await fetchHcos({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters) })
-    rows.push(...result.items)
-    if (!result.items.length || rows.length >= result.total) return rows
-  }
-}
+const readRows = readAllPages<Hco>(page => fetchHcos({ page, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
 
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allRows()
-    await exportToXlsx(rows.map(hco => ({
-      [t('hcos.fields.name')]: hco.name,
-      [t('hcos.fields.type')]: t(`hcos.types.${hco.type}`),
-      [t('hcos.fields.parent')]: hco.parent?.name ?? '',
-      [t('hcps.fields.phone')]: hco.phone ?? '',
-      [t('hcps.fields.address')]: hco.address ?? '',
-      [t('hcps.fields.commune')]: hco.commune?.name ?? '',
-      [t('hcps.fields.wilaya')]: hco.commune?.wilaya?.name ?? '',
-      [t('hcps.fields.latitude')]: hco.latitude ?? '',
-      [t('hcps.fields.longitude')]: hco.longitude ?? '',
-      [t('hcps.fields.oneKeyId')]: hco.one_key_id,
-      [t('hcos.columns.professionals')]: hco.hcps_count ?? 0,
-      [t('hcos.figures.departments')]: hco.children_count ?? 0,
-      [t('studio.list.added')]: hco.created_at?.slice(0, 10) ?? '',
-    })), `${t('hcos.title')} ${today()}`, t('hcos.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters (all pages), with the columns the person chooses.
+const canExport = computed(() => auth.can('hcos.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
+const exportColumns = computed<ExportColumn<Hco>[]>(() => [
+  { key: 'hcos.fields.name', label: t('hcos.fields.name'), value: hco => hco.name },
+  { key: 'hcos.fields.type', label: t('hcos.fields.type'), value: hco => t(`hcos.types.${hco.type}`) },
+  { key: 'hcos.fields.parent', label: t('hcos.fields.parent'), value: hco => hco.parent?.name ?? '' },
+  { key: 'hcps.fields.phone', label: t('hcps.fields.phone'), value: hco => hco.phone ?? '' },
+  { key: 'hcps.fields.address', label: t('hcps.fields.address'), value: hco => hco.address ?? '' },
+  { key: 'hcps.fields.commune', label: t('hcps.fields.commune'), value: hco => hco.commune?.name ?? '' },
+  { key: 'hcps.fields.wilaya', label: t('hcps.fields.wilaya'), value: hco => hco.commune?.wilaya?.name ?? '' },
+  { key: 'hcps.fields.latitude', label: t('hcps.fields.latitude'), value: hco => hco.latitude ?? '' },
+  { key: 'hcps.fields.longitude', label: t('hcps.fields.longitude'), value: hco => hco.longitude ?? '' },
+  { key: 'hcps.fields.oneKeyId', label: t('hcps.fields.oneKeyId'), value: hco => hco.one_key_id },
+  { key: 'hcos.columns.professionals', label: t('hcos.columns.professionals'), value: hco => hco.hcps_count ?? 0 },
+  { key: 'hcos.figures.departments', label: t('hcos.figures.departments'), value: hco => hco.children_count ?? 0 },
+  { key: 'studio.list.added', label: t('studio.list.added'), value: hco => hco.created_at?.slice(0, 10) ?? '' },
+])
 </script>
 
 <template>
@@ -201,7 +191,7 @@ async function exportList() {
         <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('hcos.title') }}</h1>
       </div>
       <div class="flex gap-2.5">
-        <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add()">{{ t('hcos.add.button') }}</DlButton>
       </div>
     </div>
@@ -276,6 +266,16 @@ async function exportList() {
 
       <HcoCreatePanel v-if="adding" v-model:open="open" :parent-id="parentId" @created="onCreated" />
       <HcoPanel v-else-if="selected" v-model:open="open" :hco="selected" @changed="onChanged" @deleted="onDeleted" @open="show" @add-department="add" />
+      <ExportPanel
+        v-model:open="exportOpen"
+        list="hcos"
+        :title="t('export.titleOf', { list: t('hcos.title') })"
+        :columns="exportColumns"
+        :read="readRows"
+        :count="total"
+        :file-name="exportFileName(t('hcos.title'))"
+        :sheet-name="t('hcos.title')"
+      />
 
     <div v-if="canAdd" class="fixed inset-x-4 bottom-24 z-800 md:hidden">
       <DlButton variant="primary" size="lg" icon="tabler-plus" block @click="add()">{{ t('hcos.add.button') }}</DlButton>

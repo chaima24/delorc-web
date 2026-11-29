@@ -10,6 +10,8 @@ import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSegmented from '@/components/DlSegmented.vue'
 import DlSelect from '@/components/DlSelect.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import { useStudioList } from '@/views/tenant/settings/shared/useStudioList'
 import CampaignAddPanel from './CampaignAddPanel.vue'
@@ -28,15 +30,14 @@ const canAdd = computed(() => auth.can('campaigns.create'))
 const canSet = computed(() => auth.can('campaigns.update'))
 
 const ALL = 'all'
-const list = useStudioList<Campaign, { state: string | null; team_id: number | null }>(
-  ({ page, perPage, search, sort, filters }) => fetchCampaigns({
-    page,
-    per_page: perPage,
-    sort,
-    'filter[search]': search || undefined,
-    'filter[state]': filters.state ?? undefined,
-    'filter[team_id]': filters.team_id ?? undefined,
-  }),
+type Filters = { state: string | null; team_id: number | null }
+const filterParams = (search: string, filters: Filters) => ({
+  'filter[search]': search || undefined,
+  'filter[state]': filters.state ?? undefined,
+  'filter[team_id]': filters.team_id ?? undefined,
+})
+const list = useStudioList<Campaign, Filters>(
+  ({ page, perPage, search, sort, filters }) => fetchCampaigns({ page, per_page: perPage, sort, ...filterParams(search, filters) }),
   { state: null, team_id: null },
 )
 const { page, perPage, search, sort, filters, items, total, loading } = list
@@ -68,6 +69,26 @@ const columns = computed(() => [
 const adding = ref(false)
 const setting = ref(false)
 const openPage = (row: Campaign) => router.push({ name: 'tenant-campaign', params: { id: row.id } })
+
+// « Exporter » (docs/api/exports.md): the filtered campaigns, the chosen columns.
+const canExport = computed(() => auth.can('campaigns.export'))
+const exportOpen = ref(false)
+function startExport() {
+  adding.value = false
+  setting.value = false
+  exportOpen.value = true
+}
+const exportColumns = computed<ExportColumn<Campaign>[]>(() => [
+  { key: 'code', label: t('campaigns.columns.code'), value: row => row.code },
+  { key: 'name', label: t('campaigns.columns.campaign'), value: row => row.name },
+  { key: 'start', label: t('export.col.start'), value: row => row.start_date },
+  { key: 'end', label: t('export.col.end'), value: row => row.end_date },
+  { key: 'teams', label: t('campaigns.columns.teams'), value: row => row.teams.map(team => team.name).join(', ') },
+  { key: 'ticks', label: t('campaigns.columns.ticks'), value: row => row.ticks_count ?? 0 },
+  { key: 'state', label: t('campaigns.columns.state'), value: row => text.state(row.state) },
+  { key: 'created_at', label: t('studio.list.added'), value: row => row.created_at?.slice(0, 10) },
+])
+const readCampaigns = readAllPages<Campaign>(page => fetchCampaigns({ page, sort: sort.value ?? undefined, ...filterParams(search.value.trim(), filters), ...EXPORT_PAGE }))
 </script>
 
 <template>
@@ -80,6 +101,7 @@ const openPage = (row: Campaign) => router.push({ name: 'tenant-campaign', param
           <p class="text-[13px] text-dl-muted">{{ t('campaigns.list.subtitle') }}</p>
         </div>
         <div class="flex gap-2.5">
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
           <DlButton v-if="canSet" variant="outline" icon="tabler-settings" @click="setting = true">{{ t('campaigns.settings.button') }}</DlButton>
           <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="adding = true">{{ t('campaigns.add.button') }}</DlButton>
         </div>
@@ -129,5 +151,15 @@ const openPage = (row: Campaign) => router.push({ name: 'tenant-campaign', param
 
     <CampaignAddPanel v-if="adding" v-model:open="adding" @created="openPage" />
     <CampaignSettingsPanel v-if="setting" v-model:open="setting" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="campaigns"
+      :title="t('export.titleOf', { list: t('campaigns.list.title') })"
+      :columns="exportColumns"
+      :read="readCampaigns"
+      :count="total"
+      :file-name="exportFileName(t('campaigns.list.title'))"
+      :sheet-name="t('campaigns.list.title')"
+    />
   </div>
 </template>

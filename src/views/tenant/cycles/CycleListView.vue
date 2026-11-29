@@ -2,21 +2,22 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { fetchCycleBoard, fetchCycles, fetchWholeBoard, type CycleBoardMeta, type CycleBoardRow } from '@/api/tenant/cycles'
+import { fetchCycleBoard, fetchCycles, type CycleBoardMeta, type CycleBoardRow } from '@/api/tenant/cycles'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlIconButton from '@/components/DlIconButton.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlRecordPanel from '@/components/DlRecordPanel.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
+import { today } from '@/views/tenant/users/userDisplay'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { roleLabel, useRolesAndTeams, useTeamOptions } from '@/views/tenant/settings/shared/lookups'
-import { today } from '@/views/tenant/users/userDisplay'
 import CyclePanel from './CyclePanel.vue'
 import { shiftMonth, STATE_TONE, useCycleText } from './cycleDisplay'
 
@@ -118,31 +119,28 @@ function onDeleted() {
 }
 
 // Export: every cycle of the month matching the filters (all pages), in the viewer's language. Visit columns come with visits.
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const all = await fetchWholeBoard(boardParams())
-    exportToXlsx(all.map(row => ({
-      [t('cycles.columns.person')]: row.user?.full_name ?? '',
-      [t('cycles.filter.role')]: roleLabel(row.user?.role?.name),
-      [t('cycles.filter.team')]: row.user?.team?.name ?? '',
-      [t('cycles.columns.territory')]: row.territory?.name ?? '',
-      [t('cycles.dates.start')]: row.start_date,
-      [t('cycles.dates.end')]: row.end_date,
-      [t('cycles.columns.state')]: t(`cycles.state.${row.state}`),
-      [t('cycles.columns.professionals')]: row.professionals,
-      [t('cycles.export.goal')]: row.goal_visits,
-      [t('cycles.create.noSegment')]: row.no_segment,
-    })), `${t('cycles.title')} ${month.value}`, t('cycles.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('cycles.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+const exportColumns = computed<ExportColumn<CycleBoardRow>[]>(() => [
+  { key: 'cycles.columns.person', label: t('cycles.columns.person'), value: row => row.user?.full_name ?? '' },
+  { key: 'cycles.filter.role', label: t('cycles.filter.role'), value: row => roleLabel(row.user?.role?.name) },
+  { key: 'cycles.filter.team', label: t('cycles.filter.team'), value: row => row.user?.team?.name ?? '' },
+  { key: 'cycles.columns.territory', label: t('cycles.columns.territory'), value: row => row.territory?.name ?? '' },
+  { key: 'cycles.dates.start', label: t('cycles.dates.start'), value: row => row.start_date },
+  { key: 'cycles.dates.end', label: t('cycles.dates.end'), value: row => row.end_date },
+  { key: 'cycles.columns.state', label: t('cycles.columns.state'), value: row => t(`cycles.state.${row.state}`) },
+  { key: 'cycles.columns.professionals', label: t('cycles.columns.professionals'), value: row => row.professionals },
+  { key: 'cycles.export.goal', label: t('cycles.export.goal'), value: row => row.goal_visits },
+  { key: 'cycles.create.noSegment', label: t('cycles.create.noSegment'), value: row => row.no_segment },
+])
+const readRows = readAllPages<CycleBoardRow>(page => fetchCycleBoard({ ...boardParams(), page, ...EXPORT_PAGE }).then(body => ({ items: body.data, total: body.meta.total })))
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
 
 const nextMonth = computed(() => shiftMonth(month.value, 1))
 /** "Create cycles" opens on the month shown when it hasn't started yet, else on the next one. */
@@ -160,7 +158,7 @@ function createFor(userIds: number[]) {
         <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('cycles.title') }}</h1>
       </div>
       <div class="flex gap-2.5 max-md:hidden">
-        <DlButton variant="outline" icon="tabler-download" :loading="exporting" :disabled="!total" @click="exportList">{{ t('cycles.export.button') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="canStore('cycles')" variant="outline" icon="tabler-copy" :to="{ name: 'tenant-cycle-create', query: { prepare: month } }">{{ t('cycles.prepare.button', { month: text.month(nextMonth) }) }}</DlButton>
         <DlButton v-if="canStore('cycles')" variant="primary" icon="tabler-plus" :to="{ name: 'tenant-cycle-create', query: { month: createMonth } }">{{ t('cycles.create.button') }}</DlButton>
       </div>
@@ -269,6 +267,16 @@ function createFor(userIds: number[]) {
           </DlButton>
         </template>
       </DlRecordPanel>
+      <ExportPanel
+        v-model:open="exportOpen"
+        list="cycles"
+        :title="t('export.titleOf', { list: t('cycles.title') })"
+        :columns="exportColumns"
+        :read="readRows"
+        :count="total"
+        :file-name="exportFileName(t('cycles.title'), month)"
+        :sheet-name="t('cycles.title')"
+      />
     </div>
 
     <div v-if="canStore('cycles')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

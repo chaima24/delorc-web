@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchAllBrands } from '@/api/tenant/brands'
 import { fetchSpecialities } from '@/api/tenant/customerSetup'
@@ -8,15 +8,14 @@ import { fetchTeam, fetchTeams, type Team } from '@/api/tenant/teams'
 import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
-import { exportToXlsx } from '@/composables/exportXlsx'
-import { useToast } from '@/composables/useToast'
+import { EXPORT_PAGE, exportFileName, readAllPages, type ExportColumn } from '@/composables/useExport'
 import { useAuthStore } from '@/stores/auth'
 import { STUDIO_DEFAULT_SORT, useAddedColumn, useStudioList } from '@/views/tenant/settings/shared/useStudioList'
-import { today } from '@/views/tenant/users/userDisplay'
 import TeamCreatePanel from './TeamCreatePanel.vue'
 import TeamPanel from './TeamPanel.vue'
 import { onMountedAndFocus } from '@/composables/refreshOnFocus'
@@ -25,7 +24,6 @@ import { onMountedAndFocus } from '@/composables/refreshOnFocus'
 // Mockup: docs/design/studio-mockups/Teams.html
 const { t, n } = useI18n()
 const auth = useAuthStore()
-const toast = useToast()
 const specialities = ref<{ id: number; name: string }[]>([])
 const brands = ref<{ id: number; name: string }[]>([])
 onMountedAndFocus(async () => {
@@ -116,38 +114,27 @@ const columns = [
 ]
 
 /** Every page of the list, 100 rows at a time. */
-async function allRows(): Promise<Team[]> {
-  const rows: Team[] = []
-  for (let pageNumber = 1; ; pageNumber++) {
-    const result = await fetchTeams({ page: pageNumber, per_page: 100, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters) })
-    rows.push(...result.items)
-    if (!result.items.length || rows.length >= result.total) return rows
-  }
-}
+const readRows = readAllPages<Team>(page => fetchTeams({ page, sort: sort.value || STUDIO_DEFAULT_SORT, ...queryOf(search.value.trim(), filters), ...EXPORT_PAGE }))
 
 // Export: every team matching the filters (all pages), in the viewer's language.
-const exporting = ref(false)
-async function exportList() {
-  exporting.value = true
-  try {
-    const rows = await allRows()
-    await exportToXlsx(rows.map(team => ({
-      [t('teams.fields.name')]: team.name,
-      [t('teams.fields.descriptionShort')]: team.description ?? '',
-      [t('teams.columns.members')]: team.members_count ?? 0,
-      [t('teams.columns.specialities')]: (team.specialities ?? []).map(row => row.name).join(', '),
-      [t('teams.columns.brands')]: (team.brands ?? []).map(row => row.name).join(', '),
-      [t('teams.columns.status')]: t(team.status ? 'teams.status.active' : 'teams.status.inactive'),
-      [t('studio.list.added')]: team.created_at?.slice(0, 10) ?? '',
-    })), `${t('teams.title')} ${today()}`, t('teams.title'))
-  }
-  catch {
-    toast.error(t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
+// « Exporter » (docs/api/exports.md): every row matching the filters (all pages), with the columns the person chooses.
+const canExport = computed(() => auth.can('teams.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
+const exportColumns = computed<ExportColumn<Team>[]>(() => [
+  { key: 'teams.fields.name', label: t('teams.fields.name'), value: team => team.name },
+  { key: 'teams.fields.descriptionShort', label: t('teams.fields.descriptionShort'), value: team => team.description ?? '' },
+  { key: 'teams.columns.members', label: t('teams.columns.members'), value: team => team.members_count ?? 0 },
+  { key: 'teams.columns.specialities', label: t('teams.columns.specialities'), value: team => (team.specialities ?? []).map(row => row.name).join(', ') },
+  { key: 'teams.columns.brands', label: t('teams.columns.brands'), value: team => (team.brands ?? []).map(row => row.name).join(', ') },
+  { key: 'teams.columns.status', label: t('teams.columns.status'), value: team => t(team.status ? 'teams.status.active' : 'teams.status.inactive') },
+  { key: 'studio.list.added', label: t('studio.list.added'), value: team => team.created_at?.slice(0, 10) ?? '' },
+])
 </script>
 
 <template>
@@ -160,7 +147,7 @@ async function exportList() {
           <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ t('teams.title') }}</h1>
         </div>
         <div class="flex gap-2.5">
-          <DlButton variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!total" @click="exportList">{{ t('users.export') }}</DlButton>
+          <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
           <DlButton v-if="auth.can('teams.create')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('teams.add.button') }}</DlButton>
         </div>
       </div>
@@ -252,6 +239,16 @@ async function exportList() {
 
     <TeamCreatePanel v-if="adding" v-model:open="open" @created="onCreated" />
     <TeamPanel v-else-if="selected" v-model:open="open" :team="selected" @changed="onChanged" @deleted="onDeleted" />
+    <ExportPanel
+      v-model:open="exportOpen"
+      list="teams"
+      :title="t('export.titleOf', { list: t('teams.title') })"
+      :columns="exportColumns"
+      :read="readRows"
+      :count="total"
+      :file-name="exportFileName(t('teams.title'))"
+      :sheet-name="t('teams.title')"
+    />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="auth.can('teams.create')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

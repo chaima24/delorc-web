@@ -9,12 +9,14 @@ import {
 } from '@/api/tenant/surveys'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
 import DlSelect from '@/components/DlSelect.vue'
 import { useConfirm } from '@/composables/useConfirm'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { exportFileName, readOnce, type ExportColumn } from '@/composables/useExport'
+import { useAuthStore } from '@/stores/auth'
 import { onMountedAndFocus } from '@/composables/refreshOnFocus'
 import { useToast } from '@/composables/useToast'
 import SurveyScenarioApplySheet from './SurveyScenarioApplySheet.vue'
@@ -127,32 +129,25 @@ async function remove() {
     toast.error(errorMessage(error) ?? t('studio.list.toast.failed'))
   }
 }
-const exporting = ref(false)
-async function download() {
-  exporting.value = true
-  try {
-    const all = await exportScenarioRows(props.survey.id, current.value.id, filters())
-    await exportToXlsx(all.map(row => ({
-      [t('surveys.answers.xl.user')]: row.user.full_name,
-      [t('surveys.answers.xl.hcp')]: row.hcp.name,
-      [t('surveys.answers.xl.speciality')]: row.speciality ?? '',
-      [t('surveys.scenarios.region')]: row.region ?? '',
-      X: row.x ?? '',
-      ...(hasY.value ? { Y: row.y ?? '' } : {}),
-      [t('surveys.scenarios.segment')]: segmentName(row.segmentation_id) ?? t('surveys.scenarios.unclassified'),
-    })), `${props.survey.name} · ${current.value.name}`, current.value.name)
-  }
-  catch (error) {
-    toast.error(errorMessage(error) ?? t('studio.list.toast.failed'))
-  }
-  finally {
-    exporting.value = false
-  }
-}
+const auth = useAuthStore()
+// « Exporter » (docs/api/exports.md): the rows of the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('surveys.export'))
+const exportOpen = ref(false)
+const exportColumns = computed<ExportColumn<ScenarioRow>[]>(() => [
+  { key: 'user', label: t('surveys.answers.xl.user'), value: row => row.user.full_name },
+  { key: 'hcp', label: t('surveys.answers.xl.hcp'), value: row => row.hcp.name },
+  { key: 'speciality', label: t('surveys.answers.xl.speciality'), value: row => row.speciality },
+  { key: 'region', label: t('surveys.scenarios.region'), value: row => row.region },
+  { key: 'x', label: 'X', value: row => row.x },
+  ...(hasY.value ? [{ key: 'y', label: 'Y', value: (row: ScenarioRow) => row.y }] : []),
+  { key: 'segment', label: t('surveys.scenarios.segment'), value: row => segmentName(row.segmentation_id) ?? t('surveys.scenarios.unclassified') },
+])
+const readRows = readOnce<ScenarioRow>(() => exportScenarioRows(props.survey.id, current.value.id, filters()))
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex items-start gap-5">
+  <div class="flex min-w-0 flex-1 flex-col gap-4">
     <div class="flex flex-wrap items-center gap-2.5">
       <DlButton size="sm" variant="ghost" icon="tabler-arrow-left" @click="emit('back')">{{ t('surveys.scenarios.back') }}</DlButton>
       <h2 class="text-xl font-bold">{{ current.name }}</h2>
@@ -161,7 +156,7 @@ async function download() {
       <span class="ms-auto flex flex-wrap gap-2">
         <DlButton size="sm" variant="outline" icon="tabler-pencil" @click="editing = true">{{ t('common.actions.edit') }}</DlButton>
         <DlButton size="sm" variant="outline" icon="tabler-copy" @click="duplicate">{{ t('surveys.page.duplicate') }}</DlButton>
-        <DlButton size="sm" variant="outline" icon="tabler-file-spreadsheet" :loading="exporting" :disabled="!current.classified && !current.unclassified" @click="download">{{ t('surveys.answers.export') }}</DlButton>
+        <DlButton v-if="canExport" size="sm" variant="outline" icon="tabler-download" :disabled="!current.classified && !current.unclassified" @click="exportOpen = true">{{ t('export.action') }}</DlButton>
         <DlButton size="sm" variant="ghost" icon="tabler-trash" @click="remove">{{ t('common.actions.delete') }}</DlButton>
         <DlButton size="sm" variant="primary" icon="tabler-arrows-right" :disabled="!current.classified" @click="applying = true">{{ t('surveys.apply.open') }}</DlButton>
       </span>
@@ -237,5 +232,16 @@ async function download() {
 
     <SurveyScenarioApplySheet v-if="applying" v-model:open="applying" :survey="survey" :scenario="current" @applied="applied" />
     <SurveyScenarioSheet v-if="editing" v-model:open="editing" :survey="survey" :scenario="current" @saved="value => { current = value; emit('changed', value); load() }" />
+  </div>
+  <ExportPanel
+    v-model:open="exportOpen"
+    list="survey-scenario"
+    :title="t('export.titleOf', { list: current.name })"
+    :columns="exportColumns"
+    :read="readRows"
+    :count="current.classified + current.unclassified"
+    :file-name="exportFileName(`${survey.name} · ${current.name}`)"
+    :sheet-name="current.name"
+  />
   </div>
 </template>

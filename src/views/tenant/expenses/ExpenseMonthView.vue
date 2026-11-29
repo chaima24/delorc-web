@@ -3,14 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '@/api/errors'
-import { approveExpenseMonth, fetchExpenseMonth, type ExpenseDay, type ExpenseMonth } from '@/api/tenant/expenses'
+import { approveExpenseMonth, fetchExpenseMonth, type ExpenseDay, type ExpenseMonth, type ExpenseMonthDay } from '@/api/tenant/expenses'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
+import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlSelect from '@/components/DlSelect.vue'
 import DlIconButton from '@/components/DlIconButton.vue'
 import { useConfirm } from '@/composables/useConfirm'
-import { exportToXlsx } from '@/composables/exportXlsx'
+import { exportFileName, readOnce, type ExportColumn } from '@/composables/useExport'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { today } from '@/views/tenant/users/userDisplay'
@@ -125,21 +126,29 @@ async function approveAll() {
   }
 }
 
-function exportMonth() {
-  if (!data.value) return
-  exportToXlsx(data.value.days.map(day => ({
-    [t('expenses.columns.day')]: day.date,
-    [t('expenses.columns.trips')]: text.route(day.route),
-    [t('expenses.export.kmTyped')]: day.km_typed,
-    [t('expenses.export.kmPaid')]: day.km_paid,
-    [t('expenses.columns.stay')]: t(`expenses.stay.${day.type}`),
-    [t('expenses.form.meals')]: day.meals,
-    [t('expenses.columns.other')]: day.other,
-    [t('expenses.columns.amount')]: day.total,
-    [t('expenses.columns.status')]: text.status(day.status),
-    [t('expenses.export.reason')]: day.reason ?? '',
-  })), `${t('expenses.title')} ${data.value.user.full_name} ${month.value}`, t('expenses.title'))
+// « Exporter » (docs/api/exports.md): every row matching the filters, with the columns the person chooses.
+const canExport = computed(() => auth.can('expenses.export'))
+const exportOpen = ref(false)
+function startExport() {
+  open.value = false
+  exportOpen.value = true
 }
+const exportColumns = computed<ExportColumn<ExpenseMonthDay>[]>(() => [
+  { key: 'expenses.columns.day', label: t('expenses.columns.day'), value: day => day.date },
+  { key: 'expenses.columns.trips', label: t('expenses.columns.trips'), value: day => text.route(day.route) },
+  { key: 'expenses.export.kmTyped', label: t('expenses.export.kmTyped'), value: day => day.km_typed },
+  { key: 'expenses.export.kmPaid', label: t('expenses.export.kmPaid'), value: day => day.km_paid },
+  { key: 'expenses.columns.stay', label: t('expenses.columns.stay'), value: day => t(`expenses.stay.${day.type}`) },
+  { key: 'expenses.form.meals', label: t('expenses.form.meals'), value: day => day.meals },
+  { key: 'expenses.columns.other', label: t('expenses.columns.other'), value: day => day.other },
+  { key: 'expenses.columns.amount', label: t('expenses.columns.amount'), value: day => day.total },
+  { key: 'expenses.columns.status', label: t('expenses.columns.status'), value: day => text.status(day.status) },
+  { key: 'expenses.export.reason', label: t('expenses.export.reason'), value: day => day.reason ?? '' },
+])
+const readRows = readOnce<ExpenseMonthDay>(() => fetchExpenseMonth({ month: month.value, user_id: personId.value, export: 1 }).then(body => body.days))
+const exportName = computed(() => exportFileName(`${t('expenses.title')} ${data.value?.user.full_name ?? ''}`, month.value))
+// Another panel opening closes the export's.
+watch(open, (value) => { if (value) exportOpen.value = false })
 </script>
 
 <template>
@@ -156,7 +165,7 @@ function exportMonth() {
         </p>
       </div>
       <div class="flex flex-wrap gap-2.5">
-        <DlButton variant="outline" icon="tabler-download" class="max-md:hidden" :disabled="!data?.days.length" @click="exportMonth">{{ t('expenses.export.button') }}</DlButton>
+        <DlButton v-if="canExport" variant="outline" icon="tabler-download" class="max-md:hidden" :disabled="!data?.days.length" @click="startExport">{{ t('export.action') }}</DlButton>
         <DlButton v-if="data?.can_approve && waiting" variant="primary" icon="tabler-check" :loading="approving" @click="approveAll">
           {{ t('expenses.approve.all', { n: n(waiting), amount: text.money(figures!.waiting_amount) }, waiting) }}
         </DlButton>
@@ -259,6 +268,16 @@ function exportMonth() {
       </div>
 
       <ExpenseDayPanel v-if="open && selectedId" v-model:open="open" :day-id="selectedId" @changed="load" @deleted="onDeleted" @edit="edit" />
+      <ExportPanel
+        v-model:open="exportOpen"
+        list="expenses-month"
+        :title="t('export.titleOf', { list: t('expenses.title') })"
+        :columns="exportColumns"
+        :read="readRows"
+        :count="data?.days.length ?? null"
+        :file-name="exportName"
+        :sheet-name="t('expenses.title')"
+      />
     </div>
 
     <div v-if="canStore('expenses') && !(data?.can_approve && waiting)" class="fixed inset-x-4 bottom-24 z-800 md:hidden">
