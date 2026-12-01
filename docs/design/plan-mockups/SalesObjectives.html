@@ -1,0 +1,137 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Objectifs de vente</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.panel { width: 440px; flex-shrink: 0; background: var(--paper); border-radius: 24px; display: flex; flex-direction: column; }
+.ph { padding: 18px 20px 14px; display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); } .ph h2 { margin: 0; font-size: 21px; }
+.ph .sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.icb { width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pb { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; } .pf { padding: 14px 20px; border-top: 1px solid var(--line-soft); display: flex; gap: 10px; align-items: center; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); }
+.figs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .fig { background: var(--paper); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.fig span { font-size: 12.5px; color: var(--muted); } .fig strong { font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -.02em; } .fig small { font-size: 12px; color: var(--muted); }
+.month { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; height: 44px; padding: 0 6px; font-weight: 600; font-size: 14px; }
+.month i { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; color: var(--muted); }
+.bar { width: 110px; height: 8px; border-radius: 99px; background: var(--line-soft); overflow: hidden; display: inline-block; vertical-align: middle; } .bar b { display: block; height: 100%; border-radius: 99px; background: var(--ink); }
+.bar.low b { background: var(--brick); } .bar.ok b { background: #2f8f6b; }
+.pct { display: inline-block; width: 46px; text-align: end; font-variant-numeric: tabular-nums; font-weight: 600; margin-inline-start: 8px; }
+.drop { border: 2px dashed var(--line); border-radius: 18px; padding: 26px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13.5px; color: var(--body); }
+.cols4 { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 12.5px; }
+.cols4 span { padding: 7px 9px; border-inline-end: 1px solid var(--line-soft); } .cols4 span:nth-child(-n+4) { background: var(--mist); font-weight: 700; }
+.cols4 span:nth-child(4n) { border-inline-end: 0; }
+.errs { border: 1px solid rgba(192, 54, 44, .35); border-radius: 14px; } .errs li { list-style: none; display: grid; grid-template-columns: 64px 80px 1fr; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); font-size: 13px; } .errs li:last-child { border: 0; }
+.errs ul { margin: 0; padding: 0; } .errs li b { color: var(--brick); }
+.kvs { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; font-size: 14px; } .kvs span:nth-child(odd) { color: var(--muted); }
+</style></head><body>
+<p class="caption"><strong>Amélioration 28 : les objectifs de vente — proposition.</strong> Un objectif = des boîtes d'un produit pour un délégué sur un mois. Le réalisé = les boîtes payées des commandes validées ou facturées du mois. Une page « Objectifs de vente » dans Planifier : objectif, réalisé, % ; ajout, modification, import Excel. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Un objectif</b> (décidé) : un délégué (rôle de terrain) × un produit × un mois calendaire = un nombre de boîtes. Une seule ligne par délégué, produit et mois.</li>
+  <li><b>Le réalisé</b> (décidé) : les boîtes payées (sans les unités gratuites) des commandes <b>validées ou facturées</b> dont le délégué est la personne et dont la date tombe dans le mois.</li>
+  <li><b>Un responsable</b> (décidé) voit les lignes des personnes en dessous de lui, et leurs totaux ; il n'a pas d'objectif à lui. Un délégué voit les siennes, sans pouvoir les changer.</li>
+  <li><b>L'import Excel</b> (décidé) : colonnes Email, Produit, Mois (« 2026-12 »), Boîtes. Chaque ligne est vérifiée avant tout enregistrement ; une seule erreur = rien n'est enregistré, les lignes à corriger sont listées. Même délégué + produit + mois = mis à jour ; nouvelle ligne = ajoutée ; les lignes absentes du fichier restent ; Boîtes = 0 supprime la ligne.</li>
+  <li><b>Les droits</b> (décidé) : nouveaux droits « Objectifs de vente » : voir, ajouter, modifier, supprimer, importer, exporter. Au départ : voir pour tous (chacun dans son périmètre), le reste pour les admins et le contrôle de gestion.</li>
+  <li><b>Par défaut</b> (pris pour vous) : la page n'existe que si le laboratoire a les commandes (le réalisé vient d'elles) ; un produit est trouvé par son nom exact ; un modèle de fichier se télécharge depuis le panneau d'import ; « Exporter » comme les autres listes (amélioration 27).</li>
+  <li><b>Pas prévu</b> : objectifs en montant (DA), par équipe ou par région, par cycle, sur une période libre ; objectif d'un responsable ; tableau de bord (21).</li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  download: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12'),
+  upload: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5m-5-5v12'),
+  plus: svg('M12 5v14M5 12h14'),
+  x: svg('M18 6L6 18M6 6l12 12'),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01M11 12h1v4h1'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  sheet: svg('M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M8 11h8v7H8zm0 4h8m-5-4v7', 28),
+  check: svg('M5 12l5 5L20 7'),
+  trash: svg('M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3'),
+  left: svg('M15 6l-6 6l6 6'), right: svg('M9 6l6 6l-6 6'),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const da = n => n.toLocaleString('fr-FR').replace(/[  ]/g, ' ')
+const TABS = ['Cycles', 'Demandes', 'Objectifs', 'Objectifs de vente', 'Fréquences', 'Activités']
+const frame = (avatar, inner, h) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center'>Planifier</span></nav>
+<div class='main'>
+  <div class='topbar'><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span style='margin-inline-start:auto' class='avatar'>${avatar}</span></div>
+  <div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'><div style='display:flex;flex-direction:column;flex:1;gap:16px;min-width:0'><nav class='ws-nav'>${TABS.map(t => `<a class='${t === 'Objectifs de vente' ? 'on' : ''}'>${t}</a>`).join('')}</nav><div style='display:flex;gap:20px;align-items:flex-start'>${inner}</div></div></div>
+</div></div>`
+const panel = (title, sub, body, foot) => `<aside class='panel'><div class='ph'><div style='flex:1;min-width:0'><h2 class='display'>${title}</h2><div class='sub'>${sub}</div></div><span class='icb'>${I.x}</span></div><div class='pb'>${body}</div>${foot ? `<div class='pf'>${foot}</div>` : ''}</aside>`
+const f = (lbl, val, cls = '') => `<label class='field'><span>${lbl}</span><div class='input ${cls}'>${val}</div></label>`
+
+// December: person, team, product, target boxes, achieved boxes.
+const ROWS = [
+  ['Karim Saadi', 'Cardio Alger', 'Cardiozen 5 mg, 30 cp', 600, 468], ['Karim Saadi', 'Cardio Alger', 'Cardiozen 10 mg, 30 cp', 400, 412],
+  ['Karim Saadi', 'Cardio Alger', 'Atorix 20 mg, 30 cp', 300, 96], ['Sara Mansouri', 'Cardio Alger', 'Cardiozen 5 mg, 30 cp', 550, 501],
+  ['Sara Mansouri', 'Cardio Alger', 'Tensiopril 5 mg, 28 cp', 350, 140], ['Omar Ferhat', 'Cardio Est', 'Cardiozen 5 mg, 30 cp', 500, 287],
+  ['Omar Ferhat', 'Cardio Est', 'Lipanor 145 mg, 30 gél.', 200, 214],
+]
+const pct = (t, r) => Math.round(r / t * 100)
+const barCls = p => (p >= 100 ? 'ok' : p < 50 ? 'low' : '')
+const row = ([p, team, prod, t, r], i, sel, mine = false) => `<tr class='${i === sel ? 'sel' : ''}'>${mine ? '' : `<td><strong>${p}</strong><small class='hint' style='display:block'>${team}</small></td>`}<td>${prod}</td><td class='num'>${da(t)}</td><td class='num'>${da(r)}</td><td><span class='bar ${barCls(pct(t, r))}'><b style='width:${Math.min(100, pct(t, r))}%'></b></span><span class='pct'>${pct(t, r)} %</span></td></tr>`
+const sumT = ROWS.reduce((s, r) => s + r[3], 0), sumR = ROWS.reduce((s, r) => s + r[4], 0)
+const month = `<span class='month'><i>${I.left}</i>Décembre 2026<i>${I.right}</i></span>`
+const page = ({ sel = -1, rows = ROWS, mine = false, buttons = true } = {}) => `<div class='col'>
+<div style='display:flex;align-items:flex-end;gap:12px'><div><div class='crumbs'>Planifier</div><h1 class='title display' style='font-size:34px'>Objectifs de vente</h1><div class='hint' style='font-size:13px'>Boîtes visées et boîtes commandées (commandes validées ou facturées), par mois.</div></div>
+${buttons ? `<span style='margin-inline-start:auto;display:flex;gap:8px'><span class='btn outline'>${I.download} Exporter</span><span class='btn outline'>${I.upload} Importer</span><span class='btn primary'>${I.plus} Ajouter un objectif</span></span>` : ''}</div>
+<div class='figs'>
+  <div class='fig'><span>Objectif du mois</span><strong>${da(mine ? 1300 : sumT)}</strong><small>boîtes · ${mine ? 3 : rows.length} lignes</small></div>
+  <div class='fig'><span>Réalisé</span><strong>${da(mine ? 976 : sumR)}</strong><small>au 26 déc.</small></div>
+  <div class='fig'><span>Atteint</span><strong>${mine ? 75 : pct(sumT, sumR)} %</strong><small>${mine ? '1 produit à 100 % ou plus' : '2 lignes à 100 % ou plus'}</small></div>
+  <div class='fig'><span>Sous 50 %</span><strong style='color:var(--brick)'>${mine ? 1 : 2}</strong><small>${mine ? 'Atorix 20 mg' : 'à suivre'}</small></div>
+</div>
+<div style='display:flex;gap:10px;flex-wrap:wrap;align-items:center'>${month}${mine ? '' : `<div class='input' style='width:190px'>Toutes les personnes</div><div class='input' style='width:170px'>Toutes les équipes</div>`}<div class='input' style='width:190px'>Tous les produits</div></div>
+<div class='card' style='padding:6px 12px'><table class='table'><thead><tr>${mine ? '' : '<th>Personne ↕</th>'}<th>Produit ↕</th><th class='num'>Objectif ↕</th><th class='num'>Réalisé ↕</th><th>Atteint ↕</th></tr></thead><tbody>
+${rows.map((r, i) => row(r, i, sel, mine)).join('')}
+</tbody></table><div class='hint' style='padding:10px 12px'>${mine ? '3 lignes' : '7 lignes · total : ' + da(sumT) + ' boîtes visées, ' + da(sumR) + ' commandées'}</div></div></div>`
+
+const editPanel = panel('Cardiozen 5 mg, 30 cp', 'Karim Saadi · Cardio Alger · décembre 2026',
+  `<div class='kvs'><span>Objectif</span><strong>600 boîtes</strong><span>Réalisé</span><strong>468 boîtes · 78 %</strong><span>Dont commandes validées</span><span>412 (7 commandes)</span><span>Dont commandes facturées</span><span>56 (1 commande)</span><span>Commandes en cours, pas comptées</span><span>84 (2 commandes)</span></div>
+  ${f('Objectif (boîtes) *', '650')}
+  <div class='why'>${I.info}<span>Ajouté par Lina Haddad (import du 28 nov.) · modifié par elle le 2 déc.</span></div>`,
+  `<span class='btn ghost sm'>${I.trash} Supprimer</span><span class='btn ghost sm' style='margin-inline-start:auto'>Annuler</span><span class='btn dark sm'>Enregistrer</span>`)
+const addPanel = panel('Ajouter un objectif', 'Une ligne : un délégué, un produit, un mois',
+  `${f('Délégué *', 'Karim Saadi · Cardio Alger')}${f('Produit *', 'Lipanor 145 mg, 30 gél.')}${f('Mois *', 'Décembre 2026')}${f('Objectif (boîtes) *', '150')}
+  <div class='why'>${I.info}<span>Seuls les délégués (rôles de terrain) ont un objectif. Si Karim a déjà un objectif pour ce produit et ce mois, il est remplacé.</span></div>`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark sm' style='margin-inline-start:auto'>Ajouter</span>`)
+
+const importPanel = panel('Importer des objectifs', 'Un fichier Excel, une ligne par délégué, produit et mois',
+  `<div class='drop'>${I.sheet}<strong>Déposez le fichier ici</strong><span class='hint'>ou <a style='color:var(--cobalt);font-weight:600'>choisissez-le</a> · .xlsx, 5 000 lignes au plus</span></div>
+  <div><div style='font-size:13px;font-weight:600;margin-bottom:6px'>Les colonnes attendues</div><div class='cols4'><span>Email</span><span>Produit</span><span>Mois</span><span>Boîtes</span><span>k.saadi@demo.dz</span><span>Cardiozen 5 mg, 30 cp</span><span>2026-12</span><span>600</span><span>s.mansouri@demo.dz</span><span>Tensiopril 5 mg, 28 cp</span><span>2026-12</span><span>350</span></div></div>
+  <a style='color:var(--cobalt);font-weight:600;font-size:13px;display:inline-flex;gap:6px;align-items:center'>${I.download} Télécharger le modèle</a>
+  <div class='why'>${I.info}<span>Une ligne déjà là (même délégué, produit et mois) est mise à jour ; les autres restent. 0 boîte supprime la ligne. Rien n'est enregistré tant qu'une ligne a une erreur.</span></div>`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark sm' style='margin-inline-start:auto'>Vérifier le fichier</span>`)
+const errPanel = panel('Importer des objectifs', 'objectifs-decembre.xlsx · 412 lignes',
+  `<div class='why bad'>${I.alert}<span><b>3 lignes à corriger.</b> Rien n'est enregistré : corrigez le fichier et choisissez-le à nouveau.</span></div>
+  <div class='errs'><ul>
+    <li><span>Ligne 12</span><b>Produit</b><span>« Cardiozen 5mg » : aucun produit de ce nom. Le nom exact est « Cardiozen 5 mg, 30 cp ».</span></li>
+    <li><span>Ligne 87</span><b>Email</b><span>« y.amrani@demo.dz » n'est pas un délégué (rôle Superviseur régional).</span></li>
+    <li><span>Ligne 203</span><b>Boîtes</b><span>« 1 200,5 » n'est pas un nombre entier.</span></li>
+  </ul></div>
+  <div class='hint'>Les 409 autres lignes sont correctes.</div>`,
+  `<span class='btn outline sm'>Choisir un autre fichier</span><span class='btn dark sm' style='margin-inline-start:auto;opacity:.4'>Importer</span>`)
+const okPanel = panel('Importer des objectifs', 'objectifs-decembre.xlsx · 412 lignes',
+  `<div class='why'>${I.check}<span><b style='color:var(--ink)'>Le fichier est correct.</b> Voici ce qui va changer :</span></div>
+  <div class='kvs'><span>Objectifs ajoutés</span><strong>380</strong><span>Objectifs modifiés</span><strong>28</strong><span>Objectifs supprimés (0 boîte)</span><strong>4</strong><span>Mois concernés</span><span>décembre 2026</span><span>Délégués</span><span>41</span><span>Produits</span><span>12</span></div>`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark sm' style='margin-inline-start:auto'>Importer 412 lignes</span>`)
+
+const KARIM = ROWS.slice(0, 3)
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>La page, vue par Nadia (superviseure).</strong> Le mois, quatre chiffres, puis une ligne par délégué et produit : objectif, réalisé, atteint. Filtres : personne, équipe, produit.`) + frame('NB', page(), 720),
+  label(2, `<strong>Une ligne s'ouvre dans un panneau</strong> : le détail du réalisé et l'objectif modifiable (par qui a le droit).`) + frame('AD', page({ sel: 0 }) + editPanel, 720),
+  label(3, `<strong>Ajouter un objectif</strong> à la main.`) + frame('AD', page() + addPanel, 720),
+  label(4, `<strong>Importer : le fichier.</strong> Quatre colonnes ; un modèle à télécharger.`) + frame('AD', page() + importPanel, 720),
+  label(5, `<strong>Importer : des erreurs.</strong> Tout est vérifié d'abord ; une erreur = rien n'est enregistré, les lignes à corriger sont listées.`) + frame('AD', page() + errPanel, 720),
+  label(6, `<strong>Importer : le fichier est correct.</strong> Le résumé avant d'enregistrer ; un clic importe.`) + frame('AD', page() + okPanel, 720),
+  label(7, `<strong>Vue par Karim (délégué)</strong> : ses lignes seulement, sans bouton.`) + frame('KS', page({ rows: KARIM, mine: true, buttons: false }), 620),
+].join('')
+</script></body></html>

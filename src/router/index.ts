@@ -156,6 +156,8 @@ const labRoutes = [
       { path: 'activities', name: 'tenant-activities', component: () => import('@/views/tenant/activities/ActivityListView.vue'), meta: { permission: 'activities.show' } },
       // Planifier › Objectifs, Fréquences (docs/api/objectives-frequencies.md).
       { path: 'objectives', name: 'tenant-objectives', component: () => import('@/views/tenant/objectives/ObjectiveListView.vue'), meta: { permission: 'objectives.show' } },
+      // Planifier › Objectifs de vente (docs/api/sales-objectives.md): achieved comes from the orders.
+      { path: 'sales-objectives', name: 'tenant-sales-objectives', component: () => import('@/views/tenant/salesObjectives/SalesObjectiveListView.vue'), meta: { permission: 'sales-objectives.show', feature: 'module.orders' } },
       { path: 'frequencies', name: 'tenant-frequencies', component: () => import('@/views/tenant/frequencies/FrequencyListView.vue'), meta: { permission: 'frequencies.show' } },
       { path: 'settings', name: 'tenant-settings', component: () => import('@/views/tenant/settings/SettingsHubView.vue') },
       { path: 'roles', name: 'tenant-roles', component: () => import('@/views/tenant/roles/RoleListView.vue'), meta: { permission: 'roles.show' } },

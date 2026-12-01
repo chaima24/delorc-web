@@ -53,6 +53,7 @@ export const workspaces: Workspace[] = [
       { title: 'nav.plan.requests', to: { name: 'tenant-cycle-requests' }, icon: 'tabler-user-question', permission: 'cycles.update' },
       { title: 'nav.plan.activities', to: { name: 'tenant-activities' }, icon: 'tabler-calendar-event', resource: 'activities' },
       { title: 'nav.plan.objectives', to: { name: 'tenant-objectives' }, icon: 'tabler-target-arrow', resource: 'objectives' },
+      { title: 'nav.plan.salesObjectives', to: { name: 'tenant-sales-objectives' }, icon: 'tabler-chart-arrows-vertical', resource: 'sales-objectives', feature: 'module.orders' },
       { title: 'nav.plan.frequencies', to: { name: 'tenant-frequencies' }, icon: 'tabler-repeat', resource: 'frequencies' },
     ],
   },
