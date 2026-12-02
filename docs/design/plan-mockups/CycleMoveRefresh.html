@@ -1,0 +1,163 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cycles: copy / move, check many territories</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rec { background: var(--paper); border-radius: 20px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.amber { background: rgba(180, 83, 9, .08); color: var(--amber); }
+.why svg { flex-shrink: 0; margin-top: 1px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.tabs2 { display: flex; gap: 4px; border-bottom: 1px solid var(--line); } .tabs2 span { padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--muted); } .tabs2 span.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.seg { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; color: #0F1F1C; }
+.muted { color: var(--muted); }
+.check.on { background: var(--ink); border-color: var(--ink); position: relative; } .check.on::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--signal); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.bulk { background: var(--signal-soft); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.filters { display: flex; gap: 8px; align-items: center; } .filters .input { height: 36px; font-size: 13px; border-radius: 10px; white-space: nowrap; }
+.hist { display: flex; gap: 10px; font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); } .hist i { font-style: normal; color: var(--muted); width: 110px; flex-shrink: 0; }
+.choice { border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; } .choice.on { border-color: var(--ink); background: var(--mist); }
+.radio { width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--line); flex-shrink: 0; margin-top: 1px; } .radio.on { border: 5px solid var(--ink); }
+.sum { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; font-size: 13.5px; } .sum b { text-align: end; font-variant-numeric: tabular-nums; }
+.toast { position: absolute; right: 28px; bottom: 24px; background: var(--ink); color: var(--mist); border-radius: 14px; padding: 12px 16px; font-size: 13.5px; display: flex; gap: 10px; align-items: center; z-index: 5; }
+.btn svg, .chip svg { flex-shrink: 0; }
+</style></head><body>
+<p class="caption"><strong>Lacune 1 : copier ou déplacer des professionnels vers un autre cycle, et vérifier les territoires de plusieurs cycles.</strong> Exemple : Karim Saadi (VM, Cardio Alger) passe dans une autre équipe ; Nadia Amrani, sa superviseure, envoie ses cardiologues dans le cycle de novembre de Lina Haddad (VM, Cardio Alger). Puis elle vérifie les territoires des cycles de novembre de ses délégués. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Décidé le 2 déc.</b> : copier et déplacer ; appliqué tout de suite par qui a <code>cycles.update</code> sur les deux cycles, une ligne dans l'historique des deux ; un seul cycle cible (une personne, puis un de ses cycles, celui aux mêmes dates présélectionné) ; le segment est gardé, les visites à faire suivent la grille de la cible ; déjà dans le cycle cible : laissé tel quel (et, en déplacement, quand même retiré de la source) ; déjà visité dans la source : copié mais gardé dans la source ; vérification de plusieurs cycles par qui a <code>cycles.update</code> sur ses cycles, ajout seulement, mois + équipes + rôles, aperçu par personne, ajoutés sans segment.</li>
+  <li><b>Proposé, à confirmer :</b>
+    <ul>
+      <li><b>où</b> : « Copier / déplacer » dans la barre des lignes cochées de l'onglet Professionnels, à côté de « Changer le segment » et « Retirer » ; la fenêtre est un panneau à côté de la liste, comme « Vérifier le territoire » ;</li>
+      <li><b>la personne cible</b> : les personnes dont l'utilisateur peut changer les cycles (l'admin : toutes ; un responsable : ses délégués), y compris Karim lui-même pour un autre de ses cycles ; <b>le cycle cible</b> : ses cycles pas encore terminés (en cours ou à venir) ;</li>
+      <li><b>un aperçu avant de valider</b> : dès que le cycle cible est choisi, le panneau dit combien vont arriver, combien sont déjà là, combien restent dans la source (déjà visités) ; « visité » = une visite faite ou planifiée dans le cycle source, la règle de « Retirer » ;</li>
+      <li><b>l'historique</b> : sur la cible « 37 professionnels déplacés depuis le cycle de Karim Saadi » (ou « copiés depuis ») ; sur la source « 38 professionnels déplacés vers le cycle de Lina Haddad » ; rien n'est écrit pour une copie sur la source ;</li>
+      <li><b>« Vérifier les territoires »</b> sur la liste des cycles, à côté de « Préparer le mois prochain » ; les cycles proposés sont ceux en cours pendant le mois choisi (le mois affiché par défaut) ; les personnes sans territoire ou déjà à jour sont comptées, pas listées ; chaque ligne peut être décochée ;</li>
+      <li>sur chaque cycle changé, la ligne d'historique déjà connue « 5 professionnels ajoutés (Pas de segment) » ;</li>
+      <li>pas de nouveau droit, pas de cloche, pas d'export ; rien n'est retiré par la vérification.</li>
+    </ul>
+  </li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  plus: svg('M12 5v14M5 12h14'), check: svg('M5 12l5 5L20 7'), x: svg('M18 6L6 18M6 6l12 12'),
+  trash: svg('M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3'),
+  transfer: svg('M20 10H4l5.5-6M4 14h16l-5.5 6'),
+  copy: svg('M7 9.667A2.667 2.667 0 0 1 9.667 7h8.666A2.667 2.667 0 0 1 21 9.667v8.666A2.667 2.667 0 0 1 18.333 21H9.667A2.667 2.667 0 0 1 7 18.333zM4.012 16.737A2 2 0 0 1 3 15V5c0-1.1.9-2 2-2h10c.75 0 1.158.385 1.5 1'),
+  refresh: svg('M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4'),
+  download: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5M12 4v12'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'),
+  left: svg('M15 6l-6 6l6 6'), right: svg('M9 6l6 6l-6 6'),
+  bell: svg('M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1', 20),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const frame = (inner, extra = '', h = 680) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center'>Planifier</span></nav>
+<div class='main' style='min-width:0'><div class='topbar'><span class='iconbtn'>⇥</span><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span class='hint' style='margin-inline-start:auto;display:flex;align-items:center;gap:10px'>${I.bell}Nadia Amrani · superviseure</span><span class='avatar'>NA</span></div>
+<div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'>${inner}</div></div>${extra}</div>`
+// The real DlRecordPanel: a 440 px rounded card in the page's row, beside the list.
+const sheet = (title, hint, body, foot) => `<aside style='width:440px;flex-shrink:0;align-self:flex-start;background:var(--paper);border-radius:24px;overflow:hidden;display:flex;flex-direction:column'><header style='display:flex;gap:12px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line-soft)'><div style='flex:1;min-width:0'><h2 class='display' style='font-size:22px;line-height:1.15;margin:0'>${title}</h2><div class='hint' style='margin-top:4px'>${hint}</div></div><span class='iconbtn'>${I.x}</span></header><div style='padding:20px 24px;display:flex;flex-direction:column;gap:16px;font-size:14px'>${body}</div><footer style='display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--line-soft)'>${foot}</footer></aside>`
+const SEG = { A: '#b8f4bf', B: '#80ffff', C: '#c0c0c0' }
+const seg = s => s ? `<span class='seg' style='background:${SEG[s]}'>${s}</span>` : `<span class='hint'>Pas de segment</span>`
+const chk = (on = false) => `<span class='check ${on ? 'on' : ''}'></span>`
+const nav = `<nav class='ws-nav'>${['Cycles', 'Demandes', 'Objectifs', 'Fréquences', 'Activités'].map(l => `<a class='${l === 'Cycles' ? 'on' : ''}'>${l}</a>`).join('')}</nav>`
+
+// 1-2. Karim's cycle, Professionnels tab
+const PROS = [
+  ['Dr Nora Saidi', 'Cardiologie · Bab Ezzouar', 'A', 3, 2],
+  ['Dr Yacine Belkacem', 'Cardiologie · Dar El Beïda', 'A', 3, 0],
+  ['Dr Imene Cherif', 'Cardiologie · Rouiba', 'B', 2, 0],
+  ['Dr Amel Rahal', 'Cardiologie · Reghaïa', 'B', 2, 1],
+  ['Dr Walid Brahimi', 'Cardiologie · Bordj El Kiffan', 'C', 1, 0],
+]
+const karim = (sel, count = 218, removed = false) => `<div class='col'>${nav}
+<div><div class='crumbs'>Planifier › Cycles</div><div style='display:flex;align-items:center;gap:12px'><h1 class='title display' style='font-size:28px'>Karim Saadi · 1 → 30 nov. 2026</h1><span class='chip ok'>En cours</span></div><div class='hint'>VM · Cardio Alger · Alger Est · ${count} professionnels</div></div>
+<div class='tabs2'><span class='on'>Professionnels · ${count}</span><span>Visites</span><span>Activités</span><span>Demandes</span><span>Historique</span></div>
+<div class='filters'><div class='input muted' style='width:240px'>Nom</div><div class='input'>Type : Médecin ▾</div><div class='input'>Spécialité : Cardiologie ▾</div><span style='margin-inline-start:auto;display:flex;gap:8px'><span class='btn sm outline'>${I.refresh} Vérifier le territoire</span><span class='btn sm primary'>${I.plus} Ajouter</span></span></div>
+${sel ? `<div class='bulk'><b>40 cochés</b><span class='input' style='height:34px;width:150px;font-size:13px'>Segment ▾</span><span class='btn sm dark'>Changer le segment</span><span class='btn sm outline' style='margin-inline-start:auto'>${I.transfer} Copier / déplacer</span><span class='btn sm outline'>${I.trash} Retirer</span></div>` : ''}
+<div class='rec'><table class='table'><thead><tr><th style='width:30px'>${chk(sel)}</th><th>Professionnel</th><th>Segment</th><th class='num'>Visites à faire</th><th class='num'>Faites</th></tr></thead><tbody>
+${(removed ? PROS.filter(p => p[4] > 0) : PROS).map(([n, s, g, todo, done]) => `<tr class='${sel ? 'sel' : ''}'><td>${chk(sel)}</td><td><strong>${n}</strong><div class='hint'>${s}</div></td><td>${seg(g)}</td><td class='num'>${todo}</td><td class='num'>${done}</td></tr>`).join('')}
+</tbody></table><div class='hint'>${removed ? '… 176 autres' : '… 35 autres cardiologues · 213 au total'}</div></div></div>`
+
+const moveBody = (picked) => `
+<div class='field'><span>Que faire ?</span>
+<div class='choice on'><span class='radio on'></span><span><strong>Déplacer</strong><div class='hint'>Ils arrivent dans l'autre cycle et quittent celui de Karim.</div></span></div>
+<div class='choice'><span class='radio'></span><span><strong>Copier</strong><div class='hint'>Ils arrivent dans l'autre cycle et restent aussi dans celui de Karim.</div></span></div></div>
+<label class='field'><span>Vers</span><div class='input'>Lina Haddad <span class='hint'>· VM · Cardio Alger</span><span style='margin-inline-start:auto'>▾</span></div></label>
+<label class='field'><span>Cycle</span><div class='input'>1 → 30 nov. 2026 <span class='chip ok' style='margin-inline-start:8px'>En cours</span><span style='margin-inline-start:auto'>▾</span></div>
+<div class='hint' style='font-weight:400'>Présélectionné : mêmes dates. Aussi possible : 1 → 31 déc. 2026 (à venir).</div></label>
+${picked ? `<div class='rec' style='border:1px solid var(--line);padding:14px'>
+<div class='sum'><span>Arrivent dans le cycle de Lina, avec leur segment</span><b>37</b>
+<span>Déjà dans son cycle : laissés tels quels</span><b>3</b>
+<span>Quittent le cycle de Karim</span><b>38</b>
+<span>Restent aussi chez Karim : déjà visités ce mois-ci</span><b>2</b></div>
+<div class='hint'>Leurs visites à faire suivent la grille de Lina (VM · Cardio Alger).</div></div>
+<div class='why amber'>${I.alert}<span>Dr Nora Saidi (2 visites) et Dr Amel Rahal (1 visite) restent dans le cycle de Karim, pour que les visites de Karim comptent. Ils sont aussi copiés chez Lina.</span></div>` : ''}`
+const movePanel = sheet('Copier ou déplacer 40 professionnels', 'Depuis le cycle de Karim Saadi · 1 → 30 nov. 2026', moveBody(true),
+  `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>${I.transfer} Déplacer 40 professionnels</span>`)
+
+// 3. After the move
+const hist = (rows) => rows.map(([at, who, what]) => `<div class='hist'><i>${at}</i><span><strong>${who}</strong> · ${what}</span></div>`).join('')
+const after = `<div class='col' style='flex:1.2'>${karim(false, 180, true)}</div>
+<div class='col' style='max-width:520px'><div style='height:52px'></div>
+<div class='rec'><strong>Cycle de Karim Saadi · Historique</strong>${hist([['2 déc. 10:41', 'Nadia Amrani', '38 professionnels déplacés vers le cycle de Lina Haddad'], ['28 nov. 09:12', 'Nadia Amrani', 'Segment B pour 4 professionnels'], ['1 nov. 08:00', 'Nadia Amrani', 'Rempli depuis le cycle précédent + le territoire : 218 professionnels (211 du dernier cycle, 7 nouveaux)']])}</div>
+<div class='rec'><strong>Cycle de Lina Haddad · Historique</strong>${hist([['2 déc. 10:41', 'Nadia Amrani', '37 professionnels déplacés depuis le cycle de Karim Saadi'], ['1 nov. 08:00', 'Nadia Amrani', 'Rempli depuis le cycle précédent + le territoire : 164 professionnels (160 du dernier cycle, 4 nouveaux)']])}
+<div class='hint'>Avec « Copier » : « 37 professionnels copiés depuis le cycle de Karim Saadi », et rien sur le cycle de Karim.</div></div></div>`
+const toast = text => `<div class='toast'>${I.check}<span>${text}</span></div>`
+
+// 4-5. The cycles list, « Vérifier les territoires »
+const CYC = [
+  ['Karim Saadi', 'VM · Cardio Alger', 'Alger Est', 180, '62 %', '141 / 301'],
+  ['Lina Haddad', 'VM · Cardio Alger', 'Alger Centre', 201, '58 %', '133 / 287'],
+  ['Sara Ouali', 'VM · Cardio Alger', 'Alger Ouest', 176, '64 %', '150 / 268'],
+  ['Mehdi Ferroukhi', 'VP · Pharma Alger', 'Alger Est', 240, '71 %', '198 / 320'],
+  ['Yacine Boudiaf', 'VM · Cardio Blida', 'Blida', 158, '55 %', '112 / 254'],
+]
+const list = (compact) => `<div class='col'>${nav}
+<div style='display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px'><div><div class='crumbs'>Planifier</div><h1 class='title display' style='font-size:36px'>Cycles</h1></div>
+<div style='display:flex;gap:8px;flex-wrap:wrap'>${compact ? '' : `<span class='btn outline'>${I.download} Exporter</span>`}<span class='btn outline'>${I.refresh} Vérifier les territoires</span><span class='btn outline'>${I.copy} Préparer décembre</span><span class='btn primary'>${I.plus} Créer des cycles</span></div></div>
+<div class='filters'><span class='input' style='gap:10px'>${I.left}<strong>Novembre 2026</strong>${I.right}</span><span class='chip'>Jour 2 / 20</span></div>
+<div class='rec'><div class='filters'><div class='input muted' style='width:220px'>Personne</div><div class='input'>Rôle ▾</div><div class='input'>Équipe ▾</div></div>
+<table class='table'><thead><tr><th>Personne</th>${compact ? '' : '<th>Territoire</th>'}<th class='num'>Professionnels</th><th>Couverture</th>${compact ? '' : '<th>Visites</th>'}</tr></thead><tbody>
+${CYC.map(([n, r, t, p, c, v]) => `<tr><td><strong>${n}</strong><div class='hint'>${r}</div></td>${compact ? '' : `<td>${t}</td>`}<td class='num'>${p}</td><td>${c}</td>${compact ? '' : `<td>${v}</td>`}</tr>`).join('')}
+</tbody></table><div class='hint'>… 7 autres cycles</div></div></div>`
+
+const PEOPLE = [
+  ['Karim Saadi', 'VM · Cardio Alger · Alger Est', 5, 'Dr Kamel Benali, Dr Rym Aït Ali, Pharmacie Ibn Sina…'],
+  ['Lina Haddad', 'VM · Cardio Alger · Alger Centre', 3, 'Dr Hakim Lounis, Dr Lyes Amara, Dr Sonia Bey'],
+  ['Sara Ouali', 'VM · Cardio Alger · Alger Ouest', 2, 'Dr Malik Ferhat, Pharmacie Les Pins'],
+  ['Mehdi Ferroukhi', 'VP · Pharma Alger · Alger Est', 9, 'Pharmacie El Amel, Pharmacie Ibn Sina…'],
+  ['Yacine Boudiaf', 'VM · Cardio Blida · Blida', 4, 'Dr Farid Meziane, Dr Assia Kaddour…'],
+]
+const refreshBody = `
+<label class='field'><span>Cycles en cours en</span><div class='input'>Novembre 2026<span style='margin-inline-start:auto'>▾</span></div></label>
+<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'>
+<label class='field'><span>Équipes <span class='muted' style='font-weight:500'>(facultatif)</span></span><div class='input muted'>Toutes ▾</div></label>
+<label class='field'><span>Rôles <span class='muted' style='font-weight:500'>(facultatif)</span></span><div class='input muted'>Tous ▾</div></label></div>
+<div style='display:flex;flex-direction:column;gap:8px'>
+<strong style='font-size:13px'>Nouveaux dans le territoire, pas encore dans le cycle</strong>
+<table class='table'><tbody>
+${PEOPLE.map(([n, r, k, who]) => `<tr class='sel'><td style='width:30px'>${chk(true)}</td><td><strong>${n}</strong><div class='hint'>${r}</div><div class='hint' style='margin-top:2px'>${who}</div></td><td class='num'><b>+${k}</b></td></tr>`).join('')}
+</tbody></table>
+<div class='hint'>6 cycles déjà à jour · 1 personne sans territoire en novembre (Amine Rahmani).</div></div>
+<div class='why'>${I.info}<span>Ils sont ajoutés sans segment (0 visite à faire tant qu'aucun segment n'est mis). Ceux qui ont quitté un territoire restent dans le cycle : « Vérifier le territoire » sur chaque cycle les montre.</span></div>`
+const refreshPanel = sheet('Vérifier les territoires', '12 cycles en cours en novembre 2026', refreshBody,
+  `<span class='btn ghost'>Annuler</span><span class='btn primary' style='margin-inline-start:auto'>${I.plus} Ajouter 23 professionnels à 5 cycles</span>`)
+const refreshDone = `<div class='col'>${list(true)}</div><div class='col' style='max-width:440px'><div style='height:170px'></div>
+<div class='rec'><strong>Cycle de Karim Saadi · Historique</strong>${hist([['2 déc. 11:05', 'Nadia Amrani', '5 professionnels ajoutés (Pas de segment)'], ['2 déc. 10:41', 'Nadia Amrani', '38 professionnels déplacés vers le cycle de Lina Haddad']])}
+<div class='hint'>La même ligne qu'un ajout fait sur le cycle lui-même. Une ligne sur chacun des 5 cycles.</div></div></div>`
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Sur le cycle de Karim, onglet Professionnels.</strong> Nadia coche les 40 cardiologues ; la barre des lignes cochées gagne « Copier / déplacer », à côté de « Changer le segment » et « Retirer ».`) + frame(karim(true), '', 620),
+  label(2, `<strong>Le panneau « Copier ou déplacer ».</strong> Déplacer ou copier, la personne, son cycle (mêmes dates présélectionnées). Dès que le cycle est choisi, le panneau dit ce qui va se passer pour chaque cas.`) + frame(karim(true) + movePanel, '', 860),
+  label(3, `<strong>Après le déplacement.</strong> Karim garde les 2 professionnels déjà visités ; une ligne d'historique sur chacun des deux cycles.`) + frame(after, toast('37 arrivés chez Lina · 3 déjà dans son cycle · 2 gardés aussi chez Karim : déjà visités'), 800),
+  label(4, `<strong>Liste des cycles : « Vérifier les territoires ».</strong> Pour les cycles en cours pendant le mois choisi (et les équipes, rôles choisis), qui est entré dans le territoire de chaque personne sans être dans son cycle. Une ligne par personne, décochable.`) + frame(list(true) + refreshPanel, '', 860),
+  label(5, `<strong>Après l'ajout.</strong> Un message, et la ligne d'historique habituelle sur chaque cycle changé.`) + frame(refreshDone, toast('23 professionnels ajoutés à 5 cycles'), 720),
+].join('')
+</script></body></html>

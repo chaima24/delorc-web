@@ -26,7 +26,7 @@ import { PRO_STATE_TONE, useCycleText } from './cycleDisplay'
 // The cycle's professionals: segment changed in the row (or for many picked rows), visits to do
 // (Frequencies), done, planned and a state (done and planned come with visits). Mockup: docs/design/plan-mockups/Cycles.html (frame 6)
 const props = defineProps<{ cycle: CycleDetail }>()
-const emit = defineEmits<{ changed: []; add: []; check: []; askAdd: []; askRemove: [rows: CycleProfessional[]] }>()
+const emit = defineEmits<{ changed: []; add: []; check: []; move: [targetIds: number[]]; askAdd: []; askRemove: [rows: CycleProfessional[]] }>()
 const { t, n } = useI18n()
 const text = useCycleText()
 const toast = useToast()
@@ -183,7 +183,8 @@ function stateLabel(row: CycleProfessional) {
       <b>{{ t('cycles.pros.picked', picked.size) }}</b>
       <span class="ms-2 w-44"><DlSelect v-model="bulkSegment" :label="t('cycles.pros.segment')" :options="segmentChoices" hide-label /></span>
       <DlButton variant="dark" size="sm" :loading="saving" @click="setSegment([...picked], bulkSegment)">{{ t('cycles.pros.setSegment') }}</DlButton>
-      <DlButton variant="outline" size="sm" icon="tabler-trash" class="ms-auto" @click="remove([...picked])">{{ t('cycles.pros.remove') }}</DlButton>
+      <DlButton variant="outline" size="sm" icon="tabler-transfer" class="ms-auto" @click="emit('move', [...picked])">{{ t('cycles.move.button') }}</DlButton>
+      <DlButton variant="outline" size="sm" icon="tabler-trash" @click="remove([...picked])">{{ t('cycles.pros.remove') }}</DlButton>
     </div>
 
     <div v-if="asking && picked.size" class="flex flex-wrap items-center gap-2.5 rounded-2xl bg-dl-signal-soft px-3.5 py-2.5 text-[13px]">

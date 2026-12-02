@@ -149,7 +149,8 @@ export interface TerritoryCheck {
   left_target_ids: number[]
 }
 
-export type CycleHistoryEvent = 'created' | 'filled' | 'professionals_added' | 'professionals_removed' | 'segment_changed' | 'dates_changed' | 'scenario_applied' | 'request_added' | 'request_removed'
+export type CycleHistoryEvent = 'created' | 'filled' | 'professionals_added' | 'professionals_removed' | 'segment_changed' | 'dates_changed' | 'scenario_applied'
+  | 'request_added' | 'request_removed' | 'professionals_moved_in' | 'professionals_moved_out' | 'professionals_copied_in'
 
 export interface CycleHistoryRow {
   id: number
@@ -167,6 +168,9 @@ export interface CycleHistoryRow {
     /** request_added / request_removed: who asked, and why (removal). */
     requester?: string
     reason?: string
+    /** Moved / copied (docs/api/cycle-move-refresh.md): the other cycle's person and dates. */
+    person?: string | null
+    cycle?: [string, string]
     from?: (string | null)[]
     to?: (string | null)[]
   }
@@ -193,6 +197,38 @@ export interface HcpCycleRow {
   done: number
   planned: number
 }
+
+/** « Copier / déplacer » (docs/api/cycle-move-refresh.md): a person the professionals can go to, with their cycles not ended. */
+export interface CycleMoveTarget {
+  id: number
+  full_name: string
+  role: string | null
+  team: string | null
+  cycles: { id: number; start_date: string; end_date: string; state: 'running' | 'upcoming'; same_dates: boolean }[]
+}
+export type CycleMoveMode = 'move' | 'copy'
+/** What a copy or a move does: 40 ticked → 37 arrive, 3 already there, 38 leave, 2 kept (visited). */
+export interface CycleMovePlan {
+  mode: CycleMoveMode
+  selected: number
+  arrive: number
+  already: number
+  leave: number
+  kept: number
+  kept_names: string[]
+  to: { cycle_id: number; full_name: string | null; start_date: string; end_date: string }
+}
+/** « Vérifier les territoires »: one line per cycle that would get professionals. */
+export interface CycleRefreshLine {
+  cycle_id: number
+  start_date: string
+  end_date: string
+  user: CyclePerson | null
+  territory: string | null
+  count: number
+  names: string[]
+}
+export interface CycleRefreshPreview { lines: CycleRefreshLine[]; to_add: number; cycles: number; up_to_date: number; no_territory: number }
 
 export interface Paged<T> { data: T[]; meta: { total: number; current_page: number; per_page: number; last_page: number } }
 
@@ -223,6 +259,14 @@ export const setCycleSegment = (cycleId: number, body: { target_ids: number[]; s
 export const removeCycleProfessionals = (cycleId: number, targetIds: number[]) =>
   data<{ removed: number }>(client.delete(`/cycles/${cycleId}/professionals`, { data: { target_ids: targetIds } }))
 export const fetchTerritoryCheck = (cycleId: number) => data<TerritoryCheck>(client.get(`/cycles/${cycleId}/territory-check`))
+export const fetchMoveTargets = (cycleId: number, q?: string) => data<CycleMoveTarget[]>(client.get(`/cycles/${cycleId}/move-targets`, { params: { q: q || undefined } }))
+type MoveBody = { mode: CycleMoveMode; to_cycle_id: number; target_ids: number[] }
+export const previewMove = (cycleId: number, body: MoveBody) => data<CycleMovePlan>(client.post(`/cycles/${cycleId}/professionals/move/preview`, body))
+export const moveProfessionals = (cycleId: number, body: MoveBody) => data<CycleMovePlan>(client.post(`/cycles/${cycleId}/professionals/move`, body))
+export const previewTerritoryRefresh = (body: { month: string; team_ids?: number[]; role_ids?: number[] }) =>
+  data<CycleRefreshPreview>(client.post('/cycles/territory-refresh/preview', body))
+export const refreshTerritories = (body: { month: string; cycle_ids: number[] }) =>
+  data<{ cycles: number; added: number }>(client.post('/cycles/territory-refresh', body))
 export const fetchCycleHistory = (cycleId: number) => data<CycleHistoryRow[]>(client.get(`/cycles/${cycleId}/history`))
 /** The activities' picker: professionals of the cycles running on a day, "Dr Kaci · Karim Bensaïd". */
 export const searchCycleProfessionals = (params: ListParams) =>

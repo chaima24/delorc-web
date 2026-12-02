@@ -38,6 +38,16 @@ const ICONS: Record<CycleHistoryRow['event'], string> = {
   scenario_applied: 'tabler-chart-dots-3',
   request_added: 'tabler-user-plus',
   request_removed: 'tabler-user-minus',
+  professionals_moved_in: 'tabler-transfer',
+  professionals_moved_out: 'tabler-transfer',
+  professionals_copied_in: 'tabler-copy',
+}
+
+// « 38 professionnels déplacés vers le cycle de Lina Haddad » (docs/api/cycle-move-refresh.md).
+const MOVE_TEXTS: Record<string, string> = {
+  professionals_moved_in: 'cycles.history.movedIn',
+  professionals_moved_out: 'cycles.history.movedOut',
+  professionals_copied_in: 'cycles.history.copiedIn',
 }
 
 function line(row: CycleHistoryRow) {
@@ -58,6 +68,10 @@ function line(row: CycleHistoryRow) {
       return t('cycles.history.requestAdded', { n: n(count), requester: p.requester ?? '', segment: p.segment ?? t('cycles.segment.none') }, count)
     case 'request_removed':
       return [t('cycles.history.requestRemoved', { n: n(count), requester: p.requester ?? '' }, count), p.reason ? `« ${p.reason} »` : ''].filter(Boolean).join(' · ')
+    case 'professionals_moved_in':
+    case 'professionals_moved_out':
+    case 'professionals_copied_in':
+      return t(MOVE_TEXTS[row.event] ?? '', { n: n(count), person: p.person ?? '—' }, count)
     case 'dates_changed': {
       const parts = []
       if (p.to?.[0]) parts.push(t('cycles.history.start', { from: p.from?.[0] ? text.day(p.from[0]) : '—', to: text.day(p.to[0]) }))

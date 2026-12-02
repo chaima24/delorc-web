@@ -19,6 +19,7 @@ import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { roleLabel, useRolesAndTeams, useTeamOptions } from '@/views/tenant/settings/shared/lookups'
 import CyclePanel from './CyclePanel.vue'
+import CycleRefreshPanel from './CycleRefreshPanel.vue'
 import { shiftMonth, STATE_TONE, useCycleText } from './cycleDisplay'
 
 // Planifier › Cycles (docs/api/cycles.md): one month at a time. Each person's professionals and goal, with the two
@@ -31,6 +32,7 @@ const toast = useToast()
 const text = useCycleText()
 const auth = useAuthStore()
 const canStore = (resource: string) => auth.can(`${resource}.create`)
+const canUpdate = computed(() => auth.can('cycles.update'))
 const { roles } = useRolesAndTeams()
 const { teams } = useTeamOptions()
 
@@ -102,14 +104,24 @@ const columns = computed(() => [
 const open = ref(false)
 const selectedId = ref<number | null>(null)
 const showMissing = ref(false)
+const showRefresh = ref(false)
 function show(row: CycleBoardRow) {
+  showRefresh.value = false
   showMissing.value = false
   selectedId.value = row.id
   open.value = true
 }
 function missing() {
+  showRefresh.value = false
   selectedId.value = null
   showMissing.value = true
+  open.value = true
+}
+// « Vérifier les territoires » (docs/api/cycle-move-refresh.md): the territory check on every cycle of a month.
+function refresh() {
+  selectedId.value = null
+  showMissing.value = false
+  showRefresh.value = true
   open.value = true
 }
 function onDeleted() {
@@ -159,6 +171,7 @@ function createFor(userIds: number[]) {
       </div>
       <div class="flex gap-2.5 max-md:hidden">
         <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
+        <DlButton v-if="canUpdate" variant="outline" icon="tabler-refresh" @click="refresh">{{ t('cycles.refresh.button') }}</DlButton>
         <DlButton v-if="canStore('cycles')" variant="outline" icon="tabler-copy" :to="{ name: 'tenant-cycle-create', query: { prepare: month } }">{{ t('cycles.prepare.button', { month: text.month(nextMonth) }) }}</DlButton>
         <DlButton v-if="canStore('cycles')" variant="primary" icon="tabler-plus" :to="{ name: 'tenant-cycle-create', query: { month: createMonth } }">{{ t('cycles.create.button') }}</DlButton>
       </div>
@@ -248,6 +261,7 @@ function createFor(userIds: number[]) {
       </div>
 
       <CyclePanel v-if="selectedId && !showMissing" v-model:open="open" :cycle-id="selectedId" @deleted="onDeleted" @changed="load" />
+      <CycleRefreshPanel v-else-if="showRefresh" v-model:open="open" :month="month" @added="load" />
       <DlRecordPanel v-else-if="showMissing && meta" v-model:open="open" :title="t('cycles.missing.title')" :description="text.month(month)">
         <div class="flex flex-col gap-3">
           <p class="rounded-xl bg-dl-mist px-3 py-2 text-[12.5px] text-dl-body">{{ t('cycles.missing.why') }}</p>

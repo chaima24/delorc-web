@@ -21,6 +21,7 @@ import CycleDaysStrip from './CycleDaysStrip.vue'
 import CycleGoalSection from './CycleGoalSection.vue'
 import CycleHistoryTab from './CycleHistoryTab.vue'
 import CycleProfessionalsTab from './CycleProfessionalsTab.vue'
+import CycleMovePanel from './CycleMovePanel.vue'
 import CycleTerritoryPanel from './CycleTerritoryPanel.vue'
 import { STATE_TONE, useCycleText } from './cycleDisplay'
 import CycleRequestAskAddPanel from './requests/CycleRequestAskAddPanel.vue'
@@ -66,9 +67,9 @@ const tabs = computed(() => [
 
 // Side panel
 const open = ref(false)
-const panel = ref<'add' | 'check' | 'day' | 'dates' | 'askAdd' | 'askRemove' | null>(null)
+const panel = ref<'add' | 'check' | 'move' | 'day' | 'dates' | 'askAdd' | 'askRemove' | null>(null)
 const day = ref<CycleDay | null>(null)
-function openPanel(kind: 'add' | 'check' | 'dates' | 'askAdd' | 'askRemove') {
+function openPanel(kind: 'add' | 'check' | 'move' | 'dates' | 'askAdd' | 'askRemove') {
   panel.value = kind
   open.value = true
 }
@@ -81,6 +82,16 @@ const professionals = ref<InstanceType<typeof CycleProfessionalsTab> | null>(nul
 function onAdded() {
   professionals.value?.reload()
   load()
+}
+// « Copier / déplacer » (docs/api/cycle-move-refresh.md): the ticked rows go to the panel.
+const toMove = ref<number[]>([])
+function move(targetIds: number[]) {
+  toMove.value = targetIds
+  openPanel('move')
+}
+function onMoved() {
+  professionals.value?.clearPicked()
+  onAdded()
 }
 // The cycle's person asks to add or remove (docs/api/cycle-requests.md).
 const requests = ref<InstanceType<typeof CycleRequestsTab> | null>(null)
@@ -204,7 +215,7 @@ const daysWhy = computed(() => {
 
           <DlTabs v-model="tab" :label="cycle.user?.full_name ?? t('cycles.title')" :items="tabs">
             <template #professionals>
-              <CycleProfessionalsTab ref="professionals" :cycle="cycle" @changed="load" @add="openPanel('add')" @check="openPanel('check')" @ask-add="openPanel('askAdd')" @ask-remove="askRemove" />
+              <CycleProfessionalsTab ref="professionals" :cycle="cycle" @changed="load" @add="openPanel('add')" @check="openPanel('check')" @move="move" @ask-add="openPanel('askAdd')" @ask-remove="askRemove" />
             </template>
             <template #visits><VisitMiniList :filter="{ 'filter[cycle_id]': cycle.id }" show-target /></template>
             <template #activities><CycleActivitiesTab :cycle="cycle" /></template>
@@ -215,6 +226,7 @@ const daysWhy = computed(() => {
 
         <CycleAddPanel v-if="panel === 'add'" v-model:open="open" :cycle="cycle" @added="onAdded" />
         <CycleTerritoryPanel v-else-if="panel === 'check'" v-model:open="open" :cycle="cycle" @added="onAdded" />
+        <CycleMovePanel v-else-if="panel === 'move'" v-model:open="open" :cycle="cycle" :target-ids="toMove" @moved="onMoved" />
         <CycleRequestAskAddPanel v-else-if="panel === 'askAdd'" v-model:open="open" :cycle="cycle" @sent="onAsked" />
         <CycleRequestAskRemovePanel v-else-if="panel === 'askRemove'" v-model:open="open" :professionals="toRemove" @sent="onAsked" />
         <DlRecordPanel v-else-if="panel === 'dates'" v-model:open="open" :title="t('cycles.dates.title')">
