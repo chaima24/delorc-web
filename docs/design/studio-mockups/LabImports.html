@@ -1,0 +1,167 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Importer : utilisateurs, produits, marques, spécialités</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+.panel { width: 460px; flex-shrink: 0; background: var(--paper); border-radius: 24px; display: flex; flex-direction: column; }
+.ph { padding: 18px 20px 14px; display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); } .ph h2 { margin: 0; font-size: 21px; }
+.ph .sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.icb { width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pb { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; } .pf { padding: 14px 20px; border-top: 1px solid var(--line-soft); display: flex; gap: 10px; align-items: center; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why.bad { background: rgba(192, 54, 44, .08); color: var(--brick); }
+.drop { border: 2px dashed var(--line); border-radius: 18px; padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13.5px; color: var(--body); }
+.cols { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 12.5px; }
+.cols div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line-soft); } .cols div:last-child { border: 0; }
+.cols b { color: var(--ink); } .cols span { color: var(--muted); } .cols i { color: var(--brick); font-style: normal; }
+.errs { border: 1px solid rgba(192, 54, 44, .35); border-radius: 14px; } .errs li { list-style: none; display: grid; grid-template-columns: 62px 90px 1fr; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); font-size: 13px; } .errs li:last-child { border: 0; }
+.errs ul { margin: 0; padding: 0; } .errs li b { color: var(--brick); }
+.kvs { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; font-size: 14px; } .kvs span:nth-child(odd) { color: var(--muted); }
+.switch { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: 13.5px; }
+.switch .tog { width: 38px; height: 22px; border-radius: 99px; background: var(--line); position: relative; flex-shrink: 0; } .switch .tog::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 99px; background: #fff; }
+.switch .tog.on { background: var(--ink); } .switch .tog.on::after { inset-inline-start: 19px; background: var(--signal); }
+</style></head><body>
+<p class="caption"><strong>Amélioration 29 : importer les listes d'un nouveau laboratoire — proposition.</strong> Un bouton « Importer » sur quatre listes du Studio : Utilisateurs, Produits, Marques, Spécialités. Le même panneau que « Importer des professionnels » et « Importer des objectifs » : le fichier, la vérification, puis l'import. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Quatre listes</b> (décidé) : spécialités, marques, produits, utilisateurs. Les équipes, les territoires et les établissements se font à l'écran.</li>
+  <li><b>Dans le laboratoire</b> (décidé) : un bouton « Importer » sur chaque liste, avec un droit par liste (« Importer » sur Spécialités, Marques, Produits, Utilisateurs). Au départ, seuls les admins l'ont ; le laboratoire peut le donner dans Studio › Rôles.</li>
+  <li><b>Une ligne déjà là est mise à jour</b> (décidé), une nouvelle est ajoutée, rien n'est supprimé. Spécialité et marque : même nom. Produit : même nom dans la même marque. Utilisateur : même email.</li>
+  <li><b>Une personne déjà là</b> (décidé) : seuls nom, prénom, téléphone, wilaya, commune, adresse et langue changent. Un rôle, des équipes ou un responsable différents = une erreur « à changer sur sa fiche » ; la même valeur passe.</li>
+  <li><b>Le lien d'accès</b> (décidé) : un interrupteur « Envoyer le lien d'accès aux nouveaux », éteint au départ. Éteint, le laboratoire l'envoie plus tard depuis la fiche de chaque personne (« Envoyer l'accès »).</li>
+  <li><b>Pris pour vous</b> (à approuver) :
+    <ul>
+      <li>tout est vérifié avant d'enregistrer ; une seule erreur = rien n'est enregistré, les lignes à corriger sont listées (comme les deux imports existants) ;</li>
+      <li>le navigateur lit le fichier ; .xlsx, 5 000 lignes au plus ; un modèle à télécharger par liste ;</li>
+      <li>les noms (marque, équipe, rôle, wilaya, commune, langue) sont cherchés tels qu'ils s'affichent, sans tenir compte des majuscules ni des espaces autour ; « ; » sépare plusieurs équipes ;</li>
+      <li>Oui / Non (ou 1 / 0) pour Généraliste, Stratégique et Remise UG ; une case vide = Non pour un nouveau, inchangé pour une ligne déjà là ;</li>
+      <li>Langue vide = la langue du laboratoire ; Début (date d'entrée dans les équipes) obligatoire pour une nouvelle personne ;</li>
+      <li>Responsable = l'email d'une personne active déjà là ou d'une ligne du même fichier ; pas soi-même ;</li>
+      <li>une marque déjà là : la colonne Équipes remplace ses équipes ; vide, elles restent ;</li>
+      <li>un même email, une même marque ou un même produit (nom + marque) deux fois dans le fichier = erreur sur la seconde ligne ;</li>
+      <li>l'historique de chaque fiche dit « importé » (comme les objectifs de vente).</li>
+    </ul></li>
+  <li><b>Pas prévu</b> : équipes, territoires, établissements, photos des produits, paliers UG, désactiver par fichier, une page « Démarrage ».</li>
+</ol>
+<script>
+// Tabler icons, one colour (currentColor).
+const svg = (d, s = 16) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  download: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12'),
+  upload: svg('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5m-5-5v12'),
+  plus: svg('M12 5v14M5 12h14'),
+  x: svg('M18 6L6 18M6 6l12 12'),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01M11 12h1v4h1'),
+  alert: svg('M12 9v4M10.363 3.591L2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0M12 16h.01'),
+  sheet: svg('M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M8 11h8v7H8zm0 4h8m-5-4v7', 28),
+  check: svg('M5 12l5 5L20 7'),
+  mail: svg('M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0l9 6l9-6'),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const TABS = ['Paramètres', 'Utilisateurs', 'Équipes', 'Marques', 'Produits']
+const frame = (tab, inner, h) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center'>Studio</span></nav>
+<div class='main'>
+  <div class='topbar'><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span style='margin-inline-start:auto' class='avatar'>AD</span></div>
+  <div style='display:flex;flex:1;gap:20px;padding:18px 28px 24px;align-items:flex-start'><div style='display:flex;flex-direction:column;flex:1;gap:16px;min-width:0'><nav class='ws-nav'>${TABS.map(t => `<a class='${t === tab ? 'on' : ''}'>${t}</a>`).join('')}</nav><div style='display:flex;gap:20px;align-items:flex-start'>${inner}</div></div></div>
+</div></div>`
+const panel = (title, sub, body, foot) => `<aside class='panel'><div class='ph'><div style='flex:1;min-width:0'><h2 class='display'>${title}</h2><div class='sub'>${sub}</div></div><span class='icb'>${I.x}</span></div><div class='pb'>${body}</div>${foot ? `<div class='pf'>${foot}</div>` : ''}</aside>`
+
+// A list page: crumbs, title, buttons, a table.
+const page = (crumbs, title, hint, add, heads, rows, foot) => `<div class='col'>
+<div style='display:flex;align-items:flex-end;gap:12px'><div><div class='crumbs'>${crumbs}</div><h1 class='title display' style='font-size:34px'>${title}</h1><div class='hint' style='font-size:13px'>${hint}</div></div>
+<span style='margin-inline-start:auto;display:flex;gap:8px'><span class='btn outline'>${I.download} Exporter</span><span class='btn outline' style='outline:2px solid var(--signal);outline-offset:2px'>${I.upload} Importer</span><span class='btn primary'>${I.plus} ${add}</span></span></div>
+<div class='card' style='padding:6px 12px'><table class='table'><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
+</tbody></table><div class='hint' style='padding:10px 12px'>${foot}</div></div></div>`
+
+const USERS = page('Studio', 'Utilisateurs', 'Les personnes du laboratoire, leur rôle et leurs équipes.', 'Ajouter un utilisateur',
+  ['Personne', 'Rôle', 'Équipes', 'Responsable', 'Ajouté le'],
+  [['<strong>Nadia Belkacem</strong><small class="hint" style="display:block">n.belkacem@demo.dz</small>', 'Superviseur régional', 'Cardio Alger', 'Yacine Amrani', '28/11/2026'],
+   ['<strong>Yacine Amrani</strong><small class="hint" style="display:block">y.amrani@demo.dz</small>', 'Directeur commercial', 'Cardio Alger ; Cardio Est', '—', '28/11/2026'],
+   ['<strong>Lina Haddad</strong><small class="hint" style="display:block">l.haddad@demo.dz</small>', 'Admin', '—', '—', '27/11/2026']],
+  '3 personnes')
+const PRODUCTS = page('Studio', 'Produits', 'Les produits vendus et présentés, par marque.', 'Ajouter un produit',
+  ['Produit', 'Marque', 'Prix pharmacie', 'TVA', 'Ajouté le'],
+  [['<strong>Cardiozen 5 mg, 30 cp</strong>', 'Cardiozen', '412,00 DA', '0 %', '28/11/2026'], ['<strong>Cardiozen 10 mg, 30 cp</strong>', 'Cardiozen', '698,00 DA', '0 %', '28/11/2026']],
+  '2 produits')
+const BRANDS = page('Studio', 'Marques', 'Les marques du laboratoire et les équipes qui les présentent.', 'Ajouter une marque',
+  ['Marque', 'Équipes', 'Produits', 'Ajoutée le'], [['<strong>Cardiozen</strong>', 'Cardio Alger ; Cardio Est', '2', '28/11/2026']], '1 marque')
+const SPECS = page('Studio › Paramètres', 'Spécialités', 'Les spécialités des professionnels de santé.', 'Ajouter une spécialité',
+  ['Spécialité', 'Type', 'Généraliste', 'Ajoutée le'], [['<strong>Cardiologie</strong>', 'Médecin', 'Non', '28/11/2026'], ['<strong>Médecine générale</strong>', 'Médecin', 'Oui', '28/11/2026']], '2 spécialités')
+
+const cols = list => `<div><div style='font-size:13px;font-weight:600;margin-bottom:6px'>Les colonnes du fichier <span class='hint' style='font-weight:400'>(<i style="color:var(--brick);font-style:normal">*</i> obligatoire)</span></div><div class='cols'>${list.map(([c, d, req]) => `<div><b>${c}${req ? ' <i>*</i>' : ''}</b><span>${d}</span></div>`).join('')}</div></div>`
+const drop = `<div class='drop'>${I.sheet}<strong>Déposez le fichier ici</strong><span class='hint'>ou <a style='color:var(--cobalt);font-weight:600'>choisissez-le</a> · .xlsx, 5 000 lignes au plus</span></div>`
+const tpl = `<a style='color:var(--cobalt);font-weight:600;font-size:13px;display:inline-flex;gap:6px;align-items:center'>${I.download} Télécharger le modèle</a>`
+const checkFoot = `<span class='btn ghost sm'>Annuler</span><span class='btn dark sm' style='margin-inline-start:auto'>Vérifier le fichier</span>`
+const errFoot = `<span class='btn outline sm'>Choisir un autre fichier</span><span class='btn dark sm' style='margin-inline-start:auto;opacity:.4'>Importer</span>`
+const errs = (n, list, ok) => `<div class='why bad'>${I.alert}<span><b>${n} lignes à corriger.</b> Rien n'est enregistré : corrigez le fichier et choisissez-le à nouveau.</span></div>
+  <div class='errs'><ul>${list.map(([r, c, m]) => `<li><span>Ligne ${r}</span><b>${c}</b><span>${m}</span></li>`).join('')}</ul></div><div class='hint'>${ok}</div>`
+
+const toggle = on => `<div class='switch'><span class='tog ${on ? 'on' : ''}'></span><div><strong>Envoyer le lien d'accès aux nouveaux</strong><div class='hint' style='margin-top:3px'>Chaque nouvelle personne reçoit par email un lien valable 48 h pour choisir son mot de passe. Éteint : envoyez-le plus tard depuis sa fiche (« Envoyer l'accès »).</div></div></div>`
+
+const usersFile = panel('Importer des utilisateurs', 'Un fichier Excel, une ligne par personne',
+  `${drop}
+  ${cols([['Prénom', 'Karim', 1], ['Nom', 'Saadi', 1], ['Email', 'k.saadi@demo.dz : retrouve une personne déjà là', 1], ['Téléphone', '0555123456 (10 chiffres)', 1], ['Wilaya', 'Alger', 1], ['Commune', 'Bab Ezzouar', 1], ['Adresse', 'Cité 1 200 logements, bât. 4', 0],
+    ['Langue', 'Français (vide = la langue du laboratoire)', 0], ['Rôle', 'Visiteur médical', 1], ['Équipes', 'Cardio Alger ; Cardio Est', 1], ['Début', '01/12/2026 : entrée dans les équipes', 1], ['Responsable', 'n.belkacem@demo.dz (déjà là ou dans le fichier)', 0]])}
+  ${tpl}
+  ${toggle(false)}
+  <div class='why'>${I.info}<span>Une personne déjà là (même email) : seuls son nom, son téléphone, sa commune, son adresse et sa langue changent. Rien n'est enregistré tant qu'une ligne a une erreur.</span></div>`, checkFoot)
+
+const usersErr = panel('Importer des utilisateurs', 'equipe-terrain.xlsx · 302 lignes',
+  errs(4, [
+    [14, 'Téléphone', '« 055512345 » : 10 chiffres attendus.'],
+    [37, 'Équipes', '« Cardio Ouest » : aucune équipe de ce nom.'],
+    [88, 'Rôle', 'Nadia Belkacem est déjà là avec le rôle « Superviseur régional » : à changer sur sa fiche.'],
+    [140, 'Responsable', '« o.ferhat@demo.dz » : ni dans le laboratoire, ni dans le fichier.'],
+  ], 'Les 298 autres lignes sont correctes.'), errFoot)
+
+const usersOk = panel('Importer des utilisateurs', 'equipe-terrain.xlsx · 302 lignes',
+  `<div class='why'>${I.check}<span><b style='color:var(--ink)'>Le fichier est correct.</b> Voici ce qui va changer :</span></div>
+  <div class='kvs'><span>Personnes ajoutées</span><strong>299</strong><span>Personnes modifiées</span><strong>3</strong><span>Liens de responsable</span><span>288</span><span>Rôles</span><span>Visiteur médical 241 · Superviseur régional 38 · autres 20</span></div>
+  ${toggle(true)}
+  <div class='why'>${I.mail}<span>299 emails partiront après l'import. Les 3 personnes déjà là ne reçoivent rien.</span></div>`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark sm' style='margin-inline-start:auto'>Importer 302 lignes</span>`)
+
+const productsFile = panel('Importer des produits', 'Un fichier Excel, une ligne par produit',
+  `${drop}
+  ${cols([['Nom', 'Cardiozen 5 mg, 30 cp', 1], ['Marque', 'Cardiozen (déjà là : importez les marques d\'abord)', 1], ['Description', 'Texte libre', 0], ['Par boîte', '30', 0], ['Aire thérapeutique', 'Cardiologie', 0],
+    ['Stratégique', 'Oui / Non', 0], ['Remise UG', 'Oui / Non', 0], ['TVA', '19 (en %)', 0], ['Prix', '350,00', 0], ['Prix remisé', '330,00', 0], ['Prix distributeur', '360,00', 0], ['Prix grossiste', '380,00', 0], ['Prix pharmacie', '412,00', 0]])}
+  ${tpl}
+  <div class='why'>${I.info}<span>Même nom dans la même marque = le produit est mis à jour. La photo et les paliers UG se règlent sur la fiche du produit.</span></div>`, checkFoot)
+
+const productsErr = panel('Importer des produits', 'produits.xlsx · 124 lignes',
+  errs(3, [
+    [9, 'Marque', '« Cardiozenn » : aucune marque de ce nom.'],
+    [41, 'Prix pharmacie', '« 412 DA » n\'est pas un nombre.'],
+    [77, 'Nom', '« Atorix 20 mg, 30 cp » (Atorix) est déjà à la ligne 12.'],
+  ], 'Les 121 autres lignes sont correctes.'), errFoot)
+
+const brandsPanel = panel('Importer des marques', 'marques.xlsx · 70 lignes',
+  `${cols([['Nom', 'Cardiozen : retrouve une marque déjà là', 1], ['Équipes', 'Cardio Alger ; Cardio Est (vide possible)', 0]])}
+  <div class='why'>${I.check}<span><b style='color:var(--ink)'>Le fichier est correct.</b> Voici ce qui va changer :</span></div>
+  <div class='kvs'><span>Marques ajoutées</span><strong>69</strong><span>Marques modifiées</span><strong>1</strong></div>
+  <div class='why'>${I.info}<span>Pour une marque déjà là, la colonne Équipes remplace ses équipes ; vide, elles restent.</span></div>`,
+  `<span class='btn ghost sm'>Annuler</span><span class='btn dark sm' style='margin-inline-start:auto'>Importer 70 lignes</span>`)
+
+const specsPanel = panel('Importer des spécialités', 'Un fichier Excel, une ligne par spécialité',
+  `${drop}
+  ${cols([['Nom', 'Cardiologie : retrouve une spécialité déjà là', 1], ['Type', 'Médecin / Pharmacie / Grossiste', 1], ['Généraliste', 'Oui / Non (compte à part dans le coaching)', 0]])}
+  ${tpl}
+  <div class='why'>${I.info}<span>À importer avant les professionnels de santé : leur import cherche les spécialités par leur nom.</span></div>`, checkFoot)
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Utilisateurs : le fichier.</strong> « Importer » à côté d'« Exporter ». Douze colonnes, un modèle, et l'interrupteur du lien d'accès (éteint au départ).`) + frame('Utilisateurs', USERS + usersFile, 900),
+  label(2, `<strong>Utilisateurs : des erreurs.</strong> Tout est vérifié d'abord ; une erreur = rien n'est enregistré. Un rôle différent pour une personne déjà là est une erreur.`) + frame('Utilisateurs', USERS + usersErr, 640),
+  label(3, `<strong>Utilisateurs : le fichier est correct.</strong> Le résumé ; ici l'admin allume l'envoi des liens avant d'importer.`) + frame('Utilisateurs', USERS + usersOk, 640),
+  label(4, `<strong>Produits : le fichier.</strong> Treize colonnes ; la marque doit déjà exister.`) + frame('Produits', PRODUCTS + productsFile, 900),
+  label(5, `<strong>Produits : des erreurs.</strong>`) + frame('Produits', PRODUCTS + productsErr, 560),
+  label(6, `<strong>Marques : le fichier est correct.</strong> Deux colonnes.`) + frame('Marques', BRANDS + brandsPanel, 560),
+  label(7, `<strong>Spécialités</strong> (Studio › Paramètres) : trois colonnes.`) + frame('Paramètres', SPECS + specsPanel, 620),
+].join('')
+</script></body></html>

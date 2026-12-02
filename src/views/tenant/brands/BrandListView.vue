@@ -7,6 +7,7 @@ import { fetchAllTeams, type Team } from '@/api/tenant/teams'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
 import ExportPanel from '@/components/ExportPanel.vue'
+import ImportPanel, { type ImportColumn } from '@/components/ImportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
@@ -98,8 +99,22 @@ const canExport = computed(() => auth.can('brands.export'))
 const exportOpen = ref(false)
 function startExport() {
   open.value = false
+  importOpen.value = false
   exportOpen.value = true
 }
+
+// « Importer » (docs/api/lab-imports.md): the file, the check of every row, then the import.
+const importOpen = ref(false)
+function startImport() {
+  open.value = false
+  exportOpen.value = false
+  importOpen.value = true
+}
+watch(open, (value) => { if (value) importOpen.value = false })
+const importColumns: ImportColumn[] = [
+  { key: 'name', required: true, example: 'Cardiozen' },
+  { key: 'teams', example: 'Cardio Alger ; Cardio Est' },
+]
 // Another panel opening closes the export's.
 watch(open, (value) => { if (value) exportOpen.value = false })
 const exportColumns = computed<ExportColumn<Brand>[]>(() => [
@@ -121,6 +136,7 @@ const exportColumns = computed<ExportColumn<Brand>[]>(() => [
         </div>
         <div class="flex gap-2.5">
           <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
+          <DlButton v-if="auth.can('brands.import')" variant="outline" icon="tabler-upload" class="max-md:hidden" @click="startImport">{{ t('imports.action') }}</DlButton>
           <DlButton v-if="auth.can('brands.create')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('brands.add.button') }}</DlButton>
         </div>
       </div>
@@ -191,6 +207,7 @@ const exportColumns = computed<ExportColumn<Brand>[]>(() => [
       :file-name="exportFileName(t('brands.title'))"
       :sheet-name="t('brands.title')"
     />
+    <ImportPanel v-model:open="importOpen" list="brands" :columns="importColumns" :summary="['added', 'updated', 'unchanged']" @imported="list.reload()" />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="auth.can('brands.create')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

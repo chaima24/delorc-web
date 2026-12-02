@@ -10,7 +10,7 @@ import { useStudioCounts } from './useStudioList'
 
 /**
  * Shell of a Studio list page: breadcrumb, title, "Add", the strip of the section's pages, and a
- * row holding the list (default slot) and the record panel (`#panel`).
+ * row holding the list (default slot) and the record panel (`#panel`). `#actions` adds buttons before « Ajouter ».
  * Mockup: docs/design/studio-mockups/Countries.html
  */
 const props = defineProps<{
@@ -40,8 +40,9 @@ const levels = computed(() => props.section.levels.filter(level => auth.can(`${l
         </nav>
         <h1 class="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] md:text-[40px]">{{ title }}</h1>
       </div>
-      <div v-if="addLabel" class="hidden md:block">
-        <DlButton variant="primary" icon="tabler-plus" @click="emit('add')">{{ addLabel }}</DlButton>
+      <div v-if="addLabel || $slots.actions" class="hidden gap-2 md:flex">
+        <slot name="actions" />
+        <DlButton v-if="addLabel" variant="primary" icon="tabler-plus" @click="emit('add')">{{ addLabel }}</DlButton>
       </div>
     </div>
 

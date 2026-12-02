@@ -10,6 +10,7 @@ import DlAvatar from '@/components/DlAvatar.vue'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
 import ExportPanel from '@/components/ExportPanel.vue'
+import ImportPanel, { type ImportColumn } from '@/components/ImportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
 import DlInput from '@/components/DlInput.vue'
 import DlPagination from '@/components/DlPagination.vue'
@@ -187,8 +188,32 @@ const canExport = computed(() => auth.can('users.export'))
 const exportOpen = ref(false)
 function startExport() {
   open.value = false
+  importOpen.value = false
   exportOpen.value = true
 }
+
+// « Importer » (docs/api/lab-imports.md): the file, the check of every row, then the import.
+const importOpen = ref(false)
+function startImport() {
+  open.value = false
+  exportOpen.value = false
+  importOpen.value = true
+}
+watch(open, (value) => { if (value) importOpen.value = false })
+const importColumns: ImportColumn[] = [
+  { key: 'first_name', required: true, example: 'Karim' },
+  { key: 'last_name', required: true, example: 'Saadi' },
+  { key: 'email', required: true, example: 'k.saadi@demo.dz' },
+  { key: 'phone', required: true, example: '0555123456' },
+  { key: 'wilaya', required: true, example: 'Alger' },
+  { key: 'commune', required: true, example: 'Bab Ezzouar' },
+  { key: 'address', example: '' },
+  { key: 'language', example: 'Français' },
+  { key: 'role', required: true, example: 'VM' },
+  { key: 'teams', required: true, example: 'Cardio Alger' },
+  { key: 'start_date', required: true, example: '01/12/2026' },
+  { key: 'manager', example: 'n.belkacem@demo.dz' },
+]
 // Another panel opening closes the export's.
 watch(open, (value) => { if (value) exportOpen.value = false })
 const exportColumns = computed<ExportColumn<TenantUser>[]>(() => [
@@ -216,6 +241,7 @@ const exportColumns = computed<ExportColumn<TenantUser>[]>(() => [
         </div>
         <div class="flex gap-2.5">
           <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
+          <DlButton v-if="auth.can('users.import')" variant="outline" icon="tabler-upload" class="max-md:hidden" @click="startImport">{{ t('imports.action') }}</DlButton>
           <DlButton v-if="auth.can('users.create')" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add">{{ t('users.add.button') }}</DlButton>
         </div>
       </div>
@@ -314,6 +340,7 @@ const exportColumns = computed<ExportColumn<TenantUser>[]>(() => [
       :file-name="exportFileName(t('users.title'))"
       :sheet-name="t('users.title')"
     />
+    <ImportPanel v-model:open="importOpen" list="users" :columns="importColumns" :summary="['added', 'updated', 'unchanged', 'managers', 'roles']" access-switch @imported="list.reload()" />
 
     <!-- Phone: "Add" sits at the bottom, in reach of the thumb -->
     <div v-if="auth.can('users.create')" class="fixed inset-x-4 bottom-24 z-800 md:hidden">

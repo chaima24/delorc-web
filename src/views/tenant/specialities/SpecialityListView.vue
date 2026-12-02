@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   createSpeciality,
@@ -15,6 +15,7 @@ import DlPagination from '@/components/DlPagination.vue'
 import DlRecordPanel from '@/components/DlRecordPanel.vue'
 import DlSelect from '@/components/DlSelect.vue'
 import DlSwitch from '@/components/DlSwitch.vue'
+import ImportPanel, { type ImportColumn } from '@/components/ImportPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import StudioListPage from '@/views/tenant/settings/shared/StudioListPage.vue'
 import { customersSection } from '@/views/tenant/settings/shared/studioSections'
@@ -68,6 +69,23 @@ const panel = useRecordPanel<Speciality, { name: string; type: string; is_genera
 const { open, record, form, errors, saving } = panel
 const canEdit = computed(() => (record.value ? auth.can('specialities.update') : auth.can('specialities.create')))
 
+// « Importer » (docs/api/lab-imports.md): the file, the check of every row, then the import.
+const importOpen = ref(false)
+function startImport() {
+  open.value = false
+  importOpen.value = true
+}
+watch(open, (value) => { if (value) importOpen.value = false })
+const importColumns: ImportColumn[] = [
+  { key: 'name', required: true, example: 'Cardiologie' },
+  { key: 'type', required: true, example: 'Médecin' },
+  { key: 'is_generalist', example: 'Non' },
+]
+function onImported() {
+  list.reload()
+  refreshCounts()
+}
+
 const added = useAddedColumn()
 const columns = [
   { key: 'name', label: t('customersSetup.columns.speciality'), sortKey: 'name' },
@@ -84,6 +102,9 @@ const columns = [
     :add-label="auth.can('specialities.create') ? t('customersSetup.add.specialities') : undefined"
     @add="panel.show(null)"
   >
+    <template #actions>
+      <DlButton v-if="auth.can('specialities.import')" variant="outline" icon="tabler-upload" @click="startImport">{{ t('imports.action') }}</DlButton>
+    </template>
     <div class="flex flex-wrap gap-2.5">
       <DlInput
         v-model="search"
@@ -131,6 +152,7 @@ const columns = [
     <DlPagination v-model="page" v-model:per-page="perPage" :total="total" />
 
     <template #panel>
+      <ImportPanel v-model:open="importOpen" list="specialities" :columns="importColumns" :summary="['added', 'updated', 'unchanged']" @imported="onImported" />
       <DlRecordPanel
         v-model:open="open"
         :title="record?.name ?? t('customersSetup.add.specialities')"
