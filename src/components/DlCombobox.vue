@@ -117,6 +117,8 @@ const labelOf = (value: unknown) => props.options.find(option => option.value ==
                 <DlIcon icon="tabler-check" :size="16" />
               </ComboboxItemIndicator>
             </ComboboxItem>
+            <!-- A last line of the page's own, e.g. « Proposer « … » comme nouvel établissement » (gets what is typed). -->
+            <slot name="after" :search="typed ? search.trim() : ''" />
           </ComboboxViewport>
         </ComboboxContent>
       </ComboboxPortal>

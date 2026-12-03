@@ -10,7 +10,7 @@ import type { HcoForm, HcoPart } from './hcoForm'
 
 // The fields of one part of an organisation: info (type, name, part of, phone, OneKey) · place.
 // `selfId`: the organisation being edited (it can't be its own parent).
-const props = defineProps<{ part: HcoPart; errors?: Record<string, string>; selfId?: number }>()
+const props = defineProps<{ part: HcoPart; errors?: Record<string, string>; selfId?: number; optionalOneKey?: boolean }>()
 const form = defineModel<HcoForm>('form', { required: true })
 const { t } = useI18n()
 const lookups = useHcpLookups()
@@ -53,7 +53,12 @@ const communeOptions = computed(() => lookups.communeOptions(form.value.wilaya_i
     <DlCombobox v-model="parent" :label="t('hcos.fields.parentOptional')" :options="parentOptions" :hint="t('hcos.fields.parentHint')" :error="errors?.parent_id" />
     <button v-if="form.parent_id" type="button" class="-mt-2 self-start text-xs font-semibold text-dl-muted hover:underline" @click="form.parent_id = null">{{ t('hcos.fields.noParent') }}</button>
     <DlInput v-model="form.phone" type="tel" :label="t('hcps.fields.phoneOptional')" :error="errors?.phone" />
-    <DlInput v-model="form.one_key_id" :label="t('hcps.fields.oneKeyId')" :error="errors?.one_key_id" />
+    <DlInput
+      v-model="form.one_key_id"
+      :label="optionalOneKey ? `${t('hcps.fields.oneKeyId')} ${t('hcps.workplaces.optional')}` : t('hcps.fields.oneKeyId')"
+      :hint="optionalOneKey ? t('hcos.proposal.oneKeyHint') : undefined"
+      :error="errors?.one_key_id"
+    />
   </div>
 
   <div v-else class="flex flex-col gap-3.5">

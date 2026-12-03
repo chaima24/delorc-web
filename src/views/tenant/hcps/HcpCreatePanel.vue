@@ -14,7 +14,8 @@ import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import HcpFields from './HcpFields.vue'
 import HcpWorkplaceFields from './HcpWorkplaceFields.vue'
-import { avatarName, checkPart, emptyWorkplace, toForm, toPayload, useHcpText, type HcpPart, type WorkplaceForm } from './hcpForm'
+import { avatarName, checkPart, emptyWorkplace, toForm, toPayload, useHcpText, workplacePayload, type HcpPart, type WorkplaceForm } from './hcpForm'
+import { useHcpLookups } from './useHcpLookups'
 
 // "Add a professional" in 3 steps: who (with a look-alike warning) · where · works at (+ external IDs).
 // Mockup: docs/design/customers-mockups/Professionals.html (frames 3–5)
@@ -40,6 +41,10 @@ const segmentOptions = computed(() => [
   ...[...segments.value].sort((a, b) => a.position - b.position).map(item => ({ value: item.id, label: item.name })),
 ])
 
+const lookups = useHcpLookups()
+/** The errors of one workplace, without their `workplaces.{n}.` prefix. */
+const workplaceErrors = (index: number) => Object.fromEntries(Object.entries(errors.value)
+  .filter(([key]) => key.startsWith(`workplaces.${index}.`)).map(([key, value]) => [key.slice(`workplaces.${index}.`.length), value]))
 const form = ref(toForm())
 const workplaces = ref<WorkplaceForm[]>([])
 const step = ref(0)
@@ -64,11 +69,18 @@ const messages = computed(() => ({ required: t('users.add.required'), coordinate
 
 function check(index: number) {
   const found: Record<string, string> = {}
-  for (const part of STEP_PARTS[index] ?? []) Object.assign(found, checkPart(form.value, part, messages.value))
+  // A proposal may leave the external IDs empty (docs/api/hco-proposals.md).
+  for (const part of STEP_PARTS[index] ?? []) Object.assign(found, checkPart(form.value, part, messages.value, !direct.value))
   if (index === 2) {
     workplaces.value.forEach((workplace, i) => {
-      for (const key of ['hco_id', 'speciality_id', 'start_date'] as const)
-        if (!workplace[key]) found[`workplaces.${i}.${key}`] = messages.value.required
+      const needed: Record<string, unknown> = { speciality_id: workplace.speciality_id, start_date: workplace.start_date }
+      if (workplace.new_hco) {
+        Object.assign(needed, { 'hco.name': workplace.new_hco.name.trim(), 'hco.commune_id': workplace.new_hco.commune_id })
+        if (direct.value) needed['hco.one_key_id'] = workplace.new_hco.one_key_id.trim()
+      }
+      else needed.hco_id = workplace.hco_id
+      for (const [key, value] of Object.entries(needed))
+        if (!value) found[`workplaces.${i}.${key}`] = messages.value.required
     })
   }
   return found
@@ -113,11 +125,12 @@ async function save() {
   try {
     const payload = {
       ...toPayload(form.value),
-      workplaces: workplaces.value.map(w => ({ hco_id: w.hco_id as number, speciality_id: w.speciality_id as number, start_date: w.start_date })),
+      workplaces: workplaces.value.map(workplacePayload),
       ...(canAsk.value && addToCycle.value ? { add_to_cycle: true, cycle_segmentation_id: cycleSegment.value === NONE ? null : Number(cycleSegment.value) } : {}),
     }
     const created = await createHcp(payload)
     toast.success(t(direct.value ? 'hcps.add.done' : 'hcps.requests.sent', { name: form.value.name.trim() }))
+    if (workplaces.value.some(workplace => workplace.new_hco)) void lookups.reloadHcos()
     emit('created', created)
   }
   catch (error) {
@@ -173,16 +186,19 @@ async function save() {
             <strong class="text-[13px] font-semibold">{{ t('hcps.workplaces.number', { n: index + 1 }) }}</strong>
             <button type="button" class="text-[13px] font-semibold text-dl-muted hover:underline" @click="workplaces.splice(index, 1)">{{ t('hcps.workplaces.remove') }}</button>
           </div>
+          <!-- One new establishment per proposal (docs/api/hco-proposals.md). -->
           <HcpWorkplaceFields
             v-model:form="workplaces[index]!"
-            :errors="{ hco_id: errors[`workplaces.${index}.hco_id`], speciality_id: errors[`workplaces.${index}.speciality_id`], start_date: errors[`workplaces.${index}.start_date`] }"
+            :errors="workplaceErrors(index)"
+            :allow-new="!workplaces.some((other, i) => i !== index && other.new_hco)"
+            :optional-one-key="!direct"
           />
         </section>
         <DlButton variant="outline" size="sm" icon="tabler-plus" class="self-start" @click="workplaces.push(emptyWorkplace())">
           {{ t(workplaces.length ? 'hcps.workplaces.another' : 'hcps.workplaces.add') }}
         </DlButton>
         <h3 class="mt-1 text-[13px] font-semibold">{{ t('hcps.read.ids') }}</h3>
-        <HcpFields v-model:form="form" part="ids" :errors="errors" />
+        <HcpFields v-model:form="form" part="ids" :errors="errors" :optional-ids="!direct" />
         <section v-if="canAsk" class="flex flex-col gap-2.5 rounded-2xl border border-dl-line p-3">
           <label class="flex cursor-pointer items-center gap-2.5 text-[13px] font-semibold">
             <input v-model="addToCycle" type="checkbox" class="h-[18px] w-[18px] accent-dl-ink">{{ t('cycles.requests.proposal.tick') }}
@@ -194,6 +210,10 @@ async function save() {
         </section>
         <p v-if="!direct" class="flex gap-2 rounded-xl bg-dl-pending/10 px-3 py-2.5 text-[13px] text-dl-body">
           <DlIcon icon="tabler-info-circle" :size="17" class="mt-px text-dl-pending" />{{ t('hcps.requests.note') }}
+        </p>
+        <p v-if="!direct && workplaces.some(workplace => workplace.new_hco)" class="flex gap-2 rounded-xl bg-dl-mist px-3 py-2.5 text-[13px] text-dl-body">
+          <DlIcon icon="tabler-building-hospital" :size="17" class="mt-px text-dl-muted" />
+          {{ t('hcps.requests.together', { name: form.name.trim(), hco: workplaces.find(workplace => workplace.new_hco)?.new_hco?.name.trim() ?? '' }) }}
         </p>
       </template>
     </form>

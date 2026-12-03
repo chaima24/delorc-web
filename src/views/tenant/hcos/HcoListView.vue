@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import type { ListParams } from '@/api/tenant/geography'
 import { HCO_TYPES, fetchHco, fetchHcoTypeCounts, fetchHcos, type Hco, type HcoType } from '@/api/tenant/hcos'
+import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
 import ExportPanel from '@/components/ExportPanel.vue'
 import DlDataList from '@/components/DlDataList.vue'
@@ -31,7 +32,9 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const auth = useAuthStore()
-const canAdd = computed(() => auth.can('hcos.create'))
+// Proposers add as a proposal (docs/api/hco-proposals.md): « Proposer un établissement ».
+const canAdd = computed(() => auth.can('hcos.create') || auth.can('hcp-requests.create'))
+const addLabel = computed(() => t(auth.can('hcp-requests.approve') ? 'hcos.add.button' : 'hcos.proposal.button'))
 const text = useHcoText()
 const lookups = useHcpLookups()
 
@@ -110,6 +113,8 @@ const filtered = computed(() => !!search.value || filters.type !== ALL || filter
 // Panel: an organisation (reading, edit by section) or "Add" (optionally a department of `parentId`).
 const open = ref(false)
 const selected = ref<Hco | null>(null)
+// « Ouvrir la fiche » from Demandes (docs/api/hco-proposals.md): ?id= opens its panel.
+if (route.query.id) void show(Number(route.query.id))
 const adding = ref(false)
 const parentId = ref<number | null>(null)
 
@@ -192,7 +197,7 @@ const exportColumns = computed<ExportColumn<Hco>[]>(() => [
       </div>
       <div class="flex gap-2.5">
         <DlButton v-if="canExport" variant="outline" icon="tabler-download" :disabled="!total" @click="startExport">{{ t('export.action') }}</DlButton>
-        <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add()">{{ t('hcos.add.button') }}</DlButton>
+        <DlButton v-if="canAdd" variant="primary" icon="tabler-plus" class="max-md:hidden" @click="add()">{{ addLabel }}</DlButton>
       </div>
     </div>
 
@@ -240,7 +245,7 @@ const exportColumns = computed<ExportColumn<Hco>[]>(() => [
             <span class="flex items-center gap-2.5">
               <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-dl-line-soft text-dl-body"><DlIcon :icon="row.type === 'clinic' ? 'tabler-building-hospital' : 'tabler-hospital'" :size="18" /></span>
               <span class="flex min-w-0 flex-col">
-                <strong class="font-semibold">{{ row.name }}</strong>
+                <strong class="flex items-center gap-2 font-semibold">{{ row.name }}<DlBadge v-if="row.status === 'pending'" tone="warning" size="sm">{{ t('hcos.proposal.waiting') }}</DlBadge></strong>
                 <span class="truncate text-xs text-dl-muted">{{ text.kind(row) }}</span>
               </span>
             </span>
@@ -253,7 +258,7 @@ const exportColumns = computed<ExportColumn<Hco>[]>(() => [
               <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-dl-line-soft text-dl-body"><DlIcon :icon="row.type === 'clinic' ? 'tabler-building-hospital' : 'tabler-hospital'" :size="18" /></span>
               <span class="flex min-w-0 flex-1 flex-col">
                 <strong class="truncate font-semibold">{{ row.name }}</strong>
-                <span class="truncate text-xs text-dl-muted">{{ text.kind(row) }} · {{ row.commune?.name }}</span>
+                <span class="truncate text-xs text-dl-muted">{{ [text.kind(row), row.commune?.name, row.status === 'pending' ? t('hcos.proposal.waiting') : null].filter(Boolean).join(' · ') }}</span>
               </span>
               <span v-if="row.hcps_count" class="text-xs tabular-nums text-dl-muted">{{ n(row.hcps_count) }}</span>
             </span>
@@ -278,7 +283,7 @@ const exportColumns = computed<ExportColumn<Hco>[]>(() => [
       />
 
     <div v-if="canAdd" class="fixed inset-x-4 bottom-24 z-800 md:hidden">
-      <DlButton variant="primary" size="lg" icon="tabler-plus" block @click="add()">{{ t('hcos.add.button') }}</DlButton>
+      <DlButton variant="primary" size="lg" icon="tabler-plus" block @click="add()">{{ addLabel }}</DlButton>
     </div>
   </div>
 </template>

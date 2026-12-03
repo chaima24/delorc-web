@@ -6,7 +6,9 @@ import { createHco, fetchHco, type Hco } from '@/api/tenant/hcos'
 import DlButton from '@/components/DlButton.vue'
 import DlRecordPanel from '@/components/DlRecordPanel.vue'
 import DlSteps from '@/components/DlSteps.vue'
+import DlIcon from '@/components/DlIcon.vue'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { useHcpLookups } from '@/views/tenant/hcps/useHcpLookups'
 import HcoFields from './HcoFields.vue'
 import { checkPart, toForm, toPayload } from './hcoForm'
@@ -20,6 +22,9 @@ const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()
 const toast = useToast()
 const lookups = useHcpLookups()
+// Without the right to approve, adding is a proposal a manager checks first (docs/api/hco-proposals.md).
+const auth = useAuthStore()
+const direct = computed(() => auth.can('hcp-requests.approve'))
 
 const form = ref(toForm())
 const step = ref(0)
@@ -38,7 +43,7 @@ watch(open, value => {
 // A department starts with its organisation's place.
 let filledFrom: number | null = null
 async function next() {
-  errors.value = checkPart(form.value, 'info', messages.value)
+  errors.value = checkPart(form.value, 'info', messages.value, !direct.value)
   if (Object.keys(errors.value).length) return
   const parentId = form.value.parent_id
   if (parentId && parentId !== filledFrom && !form.value.commune_id) {
@@ -56,7 +61,7 @@ async function next() {
 }
 
 async function save() {
-  errors.value = checkPart(form.value, 'info', messages.value)
+  errors.value = checkPart(form.value, 'info', messages.value, !direct.value)
   if (Object.keys(errors.value).length) {
     step.value = 0
     return
@@ -66,7 +71,7 @@ async function save() {
   saving.value = true
   try {
     const created = await createHco(toPayload(form.value))
-    toast.success(t('hcos.add.done', { name: form.value.name.trim() }))
+    toast.success(t(direct.value ? 'hcos.add.done' : 'hcps.requests.sent', { name: form.value.name.trim() }))
     lookups.reloadHcos()
     emit('created', created)
   }
@@ -85,10 +90,15 @@ async function save() {
 </script>
 
 <template>
-  <DlRecordPanel v-model:open="open" :title="t('hcos.add.title')" :description="t('teams.add.step', { n: step + 1, total: 2, name: steps[step] })">
+  <DlRecordPanel v-model:open="open" :title="t(direct ? 'hcos.add.title' : 'hcos.proposal.title')" :description="t('teams.add.step', { n: step + 1, total: 2, name: steps[step] })">
     <form id="hco-create" class="flex flex-col gap-4" @submit.prevent="step === 0 ? next() : save()">
       <DlSteps :steps="steps" :current="step" />
-      <HcoFields v-if="step === 0" v-model:form="form" part="info" :errors="errors" />
+      <template v-if="step === 0">
+        <HcoFields v-model:form="form" part="info" :errors="errors" :optional-one-key="!direct" />
+        <p v-if="!direct" class="flex gap-2 rounded-xl bg-dl-pending/10 px-3 py-2.5 text-[13px] text-dl-body">
+          <DlIcon icon="tabler-info-circle" :size="17" class="mt-px text-dl-pending" />{{ t('hcos.proposal.note') }}
+        </p>
+      </template>
       <template v-else>
         <p v-if="form.parent_id" class="rounded-xl bg-dl-mist px-3 py-2 text-xs text-dl-muted">{{ t('hcos.add.placeHint') }}</p>
         <HcoFields v-model:form="form" part="place" :errors="errors" />
@@ -98,7 +108,7 @@ async function save() {
       <DlButton v-if="step === 0" variant="ghost" @click="open = false">{{ t('common.actions.cancel') }}</DlButton>
       <DlButton v-else variant="ghost" @click="step = 0">{{ t('users.add.back') }}</DlButton>
       <DlButton v-if="step === 0" type="submit" form="hco-create" variant="dark" class="ms-auto">{{ t('users.add.next') }}</DlButton>
-      <DlButton v-else type="submit" form="hco-create" variant="primary" class="ms-auto" :loading="saving">{{ t('hcos.add.save') }}</DlButton>
+      <DlButton v-else type="submit" form="hco-create" variant="primary" class="ms-auto" :loading="saving">{{ t(direct ? 'hcos.add.save' : 'hcps.requests.send') }}</DlButton>
     </template>
   </DlRecordPanel>
 </template>

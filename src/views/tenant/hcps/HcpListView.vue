@@ -282,6 +282,8 @@ const exportColumns = computed<ExportColumn<Hcp>[]>(() => [
   { key: 'hcps.fields.type', label: t('hcps.fields.type'), value: hcp => text.type(hcp.type) },
   { key: 'hcps.fields.gender', label: t('hcps.fields.gender'), value: hcp => hcp.gender ? t(`hcps.genders.${hcp.gender}`) : '' },
   { key: 'hcps.workplaces.speciality', label: t('hcps.workplaces.speciality'), value: hcp => (hcp.current_workplaces ?? []).map(w => w.speciality?.name).filter(Boolean).join(', ') },
+  // Shown only (docs/api/hco-proposals.md).
+  { key: 'hcps.workplaces.second', label: t('hcps.workplaces.second'), value: hcp => (hcp.current_workplaces ?? []).map(w => w.second_speciality?.name).filter(Boolean).join(', ') },
   { key: 'hcps.workplaces.hco', label: t('hcps.workplaces.hco'), value: hcp => (hcp.current_workplaces ?? []).map(w => w.hco?.name).filter(Boolean).join(', ') },
   { key: 'hcps.fields.phone', label: t('hcps.fields.phone'), value: hcp => hcp.phone ?? '' },
   { key: 'hcps.fields.email', label: t('hcps.fields.email'), value: hcp => hcp.email ?? '' },

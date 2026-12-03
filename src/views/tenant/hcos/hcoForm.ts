@@ -47,7 +47,7 @@ export function toPayload(form: HcoForm, parts: HcoPart[] = ['info', 'place']): 
       name: form.name.trim(),
       parent_id: form.parent_id,
       phone: form.phone.trim() || null,
-      one_key_id: form.one_key_id.trim(),
+      one_key_id: form.one_key_id.trim() || null,
     })
   }
   if (parts.includes('place')) {
@@ -61,11 +61,12 @@ export function toPayload(form: HcoForm, parts: HcoPart[] = ['info', 'place']): 
   return payload
 }
 
-export function checkPart(form: HcoForm, part: HcoPart, messages: { required: string; coordinates: string }): Record<string, string> {
+/** `optionalOneKey`: a proposal may leave the OneKey id empty; the approver fills it (docs/api/hco-proposals.md). */
+export function checkPart(form: HcoForm, part: HcoPart, messages: { required: string; coordinates: string }, optionalOneKey = false): Record<string, string> {
   const errors: Record<string, string> = {}
   if (part === 'info') {
     if (!form.name.trim()) errors.name = messages.required
-    if (!form.one_key_id.trim()) errors.one_key_id = messages.required
+    if (!optionalOneKey && !form.one_key_id.trim()) errors.one_key_id = messages.required
   }
   if (part === 'place') {
     if (!form.commune_id) errors.commune_id = messages.required

@@ -35,18 +35,19 @@ export function useCorrectionText() {
     if (field === 'status') return t(`hcps.status.${raw}`)
     return raw
   }
-  const place = (change: HcpCorrectionChange) => [change.hco, change.speciality].filter(Boolean).join(' · ')
+  const both = (first?: string | null, second?: string | null) => [first, second].filter(Boolean).join(', ')
+  const place = (change: HcpCorrectionChange) => [change.hco, both(change.speciality, change.second)].filter(Boolean).join(' · ')
   /** What the "before" and "proposed" cells show. */
   function before(change: HcpCorrectionChange): string {
     if (change.field === 'workplace_add') return '—'
     if (change.field === 'workplace_end') return place(change)
-    if (change.field === 'workplace_speciality') return [change.hco, change.from].filter(Boolean).join(' · ')
+    if (change.field === 'workplace_speciality') return [change.hco, both(change.from, change.second_from)].filter(Boolean).join(' · ')
     return value(change.field, change.from)
   }
   function proposed(change: HcpCorrectionChange): string {
     if (change.field === 'workplace_add') return t('hcps.corrections.workplaceSince', { place: place(change), date: day(change.date) })
     if (change.field === 'workplace_end') return t('hcps.corrections.workplaceUntil', { date: day(change.date) })
-    if (change.field === 'workplace_speciality') return [change.hco, change.to].filter(Boolean).join(' · ')
+    if (change.field === 'workplace_speciality') return [change.hco, both(change.to, change.second_to)].filter(Boolean).join(' · ')
     if (change.field === 'gps' && change.to === null) return t('hcps.corrections.gpsCleared')
     return value(change.field, change.to)
   }

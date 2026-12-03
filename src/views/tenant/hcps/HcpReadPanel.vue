@@ -64,7 +64,7 @@ const gps = computed(() => (props.hcp.latitude != null && props.hcp.longitude !=
             <span class="w-1 shrink-0 rounded-full bg-dl-cobalt" aria-hidden="true" />
             <span class="flex flex-col">
               <span class="font-semibold">{{ workplace.hco?.name ?? '—' }}</span>
-              <span class="text-xs text-dl-muted">{{ workplace.speciality?.name ?? '—' }} · {{ t('hcps.workplaces.sinceDate', { date: text.date(workplace.start_date) }) }}</span>
+              <span class="text-xs text-dl-muted">{{ text.specialities(workplace) ?? '—' }} · {{ t('hcps.workplaces.sinceDate', { date: text.date(workplace.start_date) }) }}</span>
             </span>
           </li>
         </ul>

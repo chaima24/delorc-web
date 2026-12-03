@@ -23,6 +23,10 @@ export interface HcpCorrectionChange {
   /** Workplace rows. */
   hco?: string | null
   speciality?: string | null
+  /** The second speciality (docs/api/hco-proposals.md): `second` on an add, `second_from` / `second_to` on a change. */
+  second?: string | null
+  second_from?: string | null
+  second_to?: string | null
   date?: string
 }
 
@@ -46,9 +50,9 @@ export interface HcpCorrection {
 }
 
 export type CorrectionWorkplace =
-  | { action: 'add'; hco_id: number; speciality_id: number; start_date: string }
+  | { action: 'add'; hco_id: number; speciality_id: number; second_speciality_id?: number | null; start_date: string }
   | { action: 'end'; id: number; end_date: string }
-  | { action: 'speciality'; id: number; speciality_id: number }
+  | { action: 'speciality'; id: number; speciality_id: number; second_speciality_id?: number | null }
 
 export interface HcpCorrectionBody {
   reason: HcpCorrectionReason

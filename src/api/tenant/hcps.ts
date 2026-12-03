@@ -19,12 +19,20 @@ export interface HcpWorkplace {
   hcp_id: number
   hco_id: number
   speciality_id: number
+  /** Shown only: never used for frequencies, cycles or filters (docs/api/hco-proposals.md). */
+  second_speciality_id?: number | null
   start_date: string | null
   end_date: string | null
   /** The main workplace: its speciality is the one the frequency grids use. */
   is_main: boolean
-  hco?: { id: number; name: string; type?: string } | null
+  /** A waiting establishment also brings what its card shows. */
+  hco?: {
+    id: number; name: string; type?: string; status?: string
+    phone?: string | null; address?: string | null; one_key_id?: string | null; proposed_with?: number | null
+    commune?: { id: number; name: string } | null
+  } | null
   speciality?: { id: number; name: string } | null
+  second_speciality?: { id: number; name: string } | null
 }
 
 /** Figures on the record: visits, cycle targets and the latest consent join with their modules. */
@@ -56,8 +64,9 @@ export interface Hcp {
   address: string | null
   latitude: number | null
   longitude: number | null
-  one_key_id: string
-  wkp_id: string
+  /** Empty only on a proposal; the approver fills them. */
+  one_key_id: string | null
+  wkp_id: string | null
   commune?: (Commune & { wilaya?: { id: number; name: string } }) | null
   added_by?: { id: number; full_name: string } | null
   located_by?: { id: number; full_name: string } | null
@@ -75,8 +84,9 @@ export interface Hcp {
   decided_by?: { id: number; full_name: string } | null
   decided_at?: string | null
   refusal_reason?: string | null
-  /** Demandes page, waiting ones: professionals that look like it. */
+  /** Demandes page, waiting ones: professionals that look like it, and the ids to fill (`one_key_id`, `wkp_id`, `hcos.{id}`). */
   lookalikes?: Hcp[]
+  missing?: string[]
   /** Duplicate groups only: what is linked to it (0 until visits, orders and cycles exist). */
   usage?: { visits: number; orders: number; cycle_targets: number }
   created_at: string | null
@@ -94,6 +104,7 @@ export type HcpMissingCounts = Record<HcpMissing, number>
 export interface HcpWorkplacePayload {
   hco_id?: number
   speciality_id?: number
+  second_speciality_id?: number | null
   start_date?: string
   end_date?: string | null
   /** Edit only: make it the main one (the first current one is main by itself). */
@@ -118,11 +129,21 @@ export interface HcpPayload {
   longitude?: number | null
   status?: HcpStatus
   verified?: boolean
-  one_key_id?: string
-  wkp_id?: string
-  /** Add only. */
-  workplaces?: Required<Omit<HcpWorkplacePayload, 'end_date' | 'is_main'>>[]
+  one_key_id?: string | null
+  wkp_id?: string | null
+  /** Add only; one workplace may bring a new establishment (`hco`) instead of `hco_id` (docs/api/hco-proposals.md). */
+  workplaces?: { hco_id?: number; hco?: NewHcoPayload; speciality_id: number; second_speciality_id?: number | null; start_date: string }[]
   negotiated_discount?: number | null
+}
+
+/** A new establishment typed inside « Ajouter un professionnel ». */
+export interface NewHcoPayload {
+  name: string
+  type: import('./hcos').HcoType
+  commune_id: number
+  address?: string | null
+  phone?: string | null
+  one_key_id?: string | null
 }
 
 // ── 5c: duplicates and merge ──────────────────────────────────────────────
@@ -158,9 +179,11 @@ export interface HcpMergePreview {
 // ── 5d: proposals ─────────────────────────────────────────────────────────
 
 export type HcpRequestState = 'waiting' | 'refused' | 'approved'
+/** A row of Demandes: a professional's or an establishment's proposal (docs/api/hco-proposals.md). */
+export type HcpRequestRow = (Hcp & { kind: 'hcp' }) | (import('./hcos').Hco & { kind: 'hco' })
 
 export interface HcpRequestsResponse {
-  data: Hcp[]
+  data: HcpRequestRow[]
   meta: { total: number; current_page: number; last_page: number; per_page: number; counts: Record<HcpRequestState, number> }
 }
 
@@ -199,13 +222,13 @@ export const updateHcpWorkplace = (hcpId: number, workplaceId: number, body: Hcp
 export const deleteHcpWorkplace = (hcpId: number, workplaceId: number) => client.delete(`/hcps/${hcpId}/workplaces/${workplaceId}`)
 
 /** Excel import (part 5b): one file row, raw cell text per field; `row` = its line in the file. */
-export type HcpImportField = 'name' | 'type' | 'gender' | 'speciality' | 'hco' | 'since' | 'wilaya' | 'commune' | 'address'
+export type HcpImportField = 'name' | 'type' | 'gender' | 'speciality' | 'second_speciality' | 'hco' | 'since' | 'wilaya' | 'commune' | 'address'
   | 'latitude' | 'longitude' | 'phone' | 'email' | 'fax' | 'contacted_by' | 'status' | 'one_key_id' | 'wkp_id'
 export type HcpImportRow = { row: number } & Partial<Record<HcpImportField, string>>
 
 export interface HcpImportProblem {
   field: string
-  /** required · too_long · unknown · not_found · not_in_wilaya · ambiguous · invalid · taken · workplace_incomplete */
+  /** required · too_long · unknown · not_found · not_in_wilaya · ambiguous · invalid · taken · workplace_incomplete · same */
   code: string
   value?: string
   other?: string | null
@@ -239,5 +262,17 @@ export const fetchHcpRequests = (params?: ListParams) =>
   client.get<HcpRequestsResponse>('/hcp-requests', { params }).then((response) => response.data)
 /** Proposals waiting (all for approvers, one's own otherwise) and whether the caller can approve. */
 export const fetchHcpRequestCount = () => data<{ waiting: number; corrections: number; approver: boolean }>(client.get('/hcp-requests/count'))
-export const approveHcpRequest = (id: number) => one(client.post(`/hcp-requests/${id}/approve`))
+/** The ids it lacks: its own, and `hcos` = { establishment id: OneKey id } for those proposed with it. */
+export interface HcpApproveIds { one_key_id?: string; wkp_id?: string; hcos?: Record<number, string> }
+export const approveHcpRequest = (id: number, ids: HcpApproveIds = {}) => one(client.post(`/hcp-requests/${id}/approve`, ids))
 export const refuseHcpRequest = (id: number, reason: string) => one(client.post(`/hcp-requests/${id}/refuse`, { reason }))
+
+/** Several at once (docs/api/hco-proposals.md): each that can go through is decided; the others are left out with why. */
+export type ProposalItem = { kind: 'hcp' | 'hco'; id: number }
+export type ProposalLeftReason = 'missing_ids' | 'decided' | 'waits_for_hco' | 'used_by_hcp'
+export interface ProposalBulkResult {
+  approved: (ProposalItem & { name: string })[]
+  left: (ProposalItem & { name: string; reason: ProposalLeftReason; with: string | null })[]
+}
+export const approveProposals = (items: ProposalItem[]) => data<ProposalBulkResult>(client.post('/hcp-requests/approve', { items }))
+export const refuseProposals = (items: ProposalItem[], reason: string) => data<ProposalBulkResult>(client.post('/hcp-requests/refuse', { items, reason }))

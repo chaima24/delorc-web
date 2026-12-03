@@ -1,9 +1,11 @@
 import { client } from '@/api/client'
 import type { Commune, ListParams, Page } from '@/api/tenant/geography'
 
-/** Hospitals and clinics (docs/api/organisations.md). */
+/** Hospitals and clinics (docs/api/organisations.md); proposals by people who can't approve (docs/api/hco-proposals.md). */
 export type HcoType = 'hospital' | 'clinic'
 export const HCO_TYPES: HcoType[] = ['hospital', 'clinic']
+/** `pending` and `refused` are proposals: a waiting one is shown only to its author (list, pickers) and to approvers. */
+export type HcoStatus = 'active' | 'pending' | 'refused'
 
 /** An organisation; a department is one with a parent. */
 export interface Hco {
@@ -15,8 +17,19 @@ export interface Hco {
   address: string | null
   longitude: number | null
   latitude: number | null
-  one_key_id: string
+  /** Empty only on a proposal. */
+  one_key_id: string | null
   parent_id: number | null
+  status?: HcoStatus
+  /** Proposed inside this professional's proposal: decided with it. */
+  proposed_with?: number | null
+  added_by?: { id: number; full_name: string } | null
+  decided_by?: { id: number; full_name: string } | null
+  decided_at?: string | null
+  refusal_reason?: string | null
+  /** Demandes, waiting: the ids to fill before approving, and the waiting professionals who work there. */
+  missing?: string[]
+  used_by?: { id: number; name: string }[]
   /** Lists: professionals working there now, and departments. */
   hcps_count?: number
   children_count?: number
@@ -39,7 +52,7 @@ export interface HcoPayload {
   address?: string | null
   longitude?: number | null
   latitude?: number | null
-  one_key_id?: string
+  one_key_id?: string | null
   parent_id?: number | null
 }
 
@@ -55,6 +68,9 @@ export const fetchHco = (id: number) => one(client.get(`/hcos/${id}`))
 export const createHco = (body: HcoPayload) => one(client.post('/hcos', body))
 export const updateHco = (id: number, body: HcoPayload) => one(client.put(`/hcos/${id}`, body))
 export const deleteHco = (id: number) => client.delete(`/hcos/${id}`)
+/** Demandes: an establishment proposed alone (its OneKey id when it has none). */
+export const approveHcoRequest = (id: number, oneKeyId?: string) => one(client.post(`/hco-requests/${id}/approve`, oneKeyId ? { one_key_id: oneKeyId } : {}))
+export const refuseHcoRequest = (id: number, reason: string) => one(client.post(`/hco-requests/${id}/refuse`, { reason }))
 
 /** Every organisation, 100 at a time (for pickers). */
 export async function fetchAllHcos(): Promise<Hco[]> {

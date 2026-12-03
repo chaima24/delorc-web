@@ -8,7 +8,7 @@ export type ImportTarget = HcpImportField | 'first_name' | 'last_name' | 'gps'
 
 /** In the order shown in the "Delorc field" lists and in the template. */
 export const IMPORT_TARGETS: ImportTarget[] = [
-  'name', 'first_name', 'last_name', 'type', 'gender', 'speciality', 'hco', 'since', 'wilaya', 'commune', 'address',
+  'name', 'first_name', 'last_name', 'type', 'gender', 'speciality', 'second_speciality', 'hco', 'since', 'wilaya', 'commune', 'address',
   'gps', 'latitude', 'longitude', 'phone', 'email', 'fax', 'contacted_by', 'status', 'one_key_id', 'wkp_id',
 ]
 
@@ -17,7 +17,7 @@ export const NEEDED_FOR_NEW: ImportTarget[] = ['name', 'type', 'commune', 'one_k
 
 /** The template's columns. */
 export const TEMPLATE_TARGETS: ImportTarget[] = [
-  'name', 'type', 'gender', 'speciality', 'hco', 'since', 'wilaya', 'commune', 'address', 'gps', 'phone', 'email', 'fax', 'one_key_id', 'wkp_id',
+  'name', 'type', 'gender', 'speciality', 'second_speciality', 'hco', 'since', 'wilaya', 'commune', 'address', 'gps', 'phone', 'email', 'fax', 'one_key_id', 'wkp_id',
 ]
 
 /** Column names seen in lab files (French, English, Arabic, old exports), compared without case or accents. */
@@ -28,6 +28,8 @@ const ALIASES: Record<ImportTarget, string[]> = {
   type: ['type', 'categorie', 'category', 'النوع'],
   gender: ['gender', 'genre', 'sexe', 'civilite', 'الجنس'],
   speciality: ['speciality', 'specialty', 'specialite', 'specialty 1 vod c', 'التخصص'],
+  // The old « Spécialité 2 / Sous spécialité » column (docs/api/hco-proposals.md).
+  second_speciality: ['speciality 2', 'specialty 2', 'specialite 2', 'specialty 2 vod c', 'sous specialite', 'second speciality', 'التخصص الثاني'],
   hco: ['organisation', 'organization', 'hco', 'structure', 'etablissement', 'wkp name', 'lieu d exercice', 'المؤسسة'],
   since: ['since', 'depuis', 'start date', 'date debut', 'منذ'],
   wilaya: ['wilaya', 'state', 'الولاية'],

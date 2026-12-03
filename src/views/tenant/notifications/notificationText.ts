@@ -46,6 +46,8 @@ export function notificationLink(line: LabNotification): RouteLocationRaw {
       return { name: 'tenant-hcp-requests', query: { tab: 'corrections' } }
     case 'hcp':
       return { name: 'tenant-hcp-detail', params: { id: target.id } }
+    case 'hco':
+      return { name: 'tenant-hcos', query: { id: String(target.id) } }
     case 'my_proposals':
       return { name: 'tenant-hcp-proposals' }
     case 'event':
@@ -165,6 +167,13 @@ export function useNotificationText() {
         return t('notifications.event.proposalApproved', { actor, name: v.name })
       case 'hcp_proposal.refused':
         return t('notifications.event.proposalRefused', { actor, name: v.name, reason: v.reason })
+      // An establishment proposed alone (docs/api/hco-proposals.md).
+      case 'hco_proposal.sent':
+        return t('notifications.event.hcoProposalSent', { actor, name: v.name })
+      case 'hco_proposal.approved':
+        return t('notifications.event.hcoProposalApproved', { actor, name: v.name })
+      case 'hco_proposal.refused':
+        return t('notifications.event.hcoProposalRefused', { actor, name: v.name, reason: v.reason })
       case 'hcp_correction.sent':
         return t('notifications.event.correctionSent', { actor, name: v.name })
       case 'hcp_correction.accepted':

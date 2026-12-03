@@ -13,10 +13,13 @@ import { today } from '@/views/tenant/users/userDisplay'
 import HcpWorkplaceFields from './HcpWorkplaceFields.vue'
 import { emptyWorkplace, useHcpText, type WorkplaceForm } from './hcpForm'
 import DlDatePicker from '@/components/DlDatePicker.vue'
+import DlSelect from '@/components/DlSelect.vue'
+import { useHcpLookups } from './useHcpLookups'
 
 // "Works at": current workplaces, then past ones (greyed). In edit mode a workplace is ended
 // (last day, it stays in the history), a new one added, one added by mistake deleted, or a
-// current one made the main one ("Lieu principal": its speciality is the one the frequency grids use).
+// current one made the main one ("Lieu principal": its speciality is the one the frequency grids use), or its second
+// speciality changed (shown only, docs/api/hco-proposals.md).
 const props = defineProps<{ hcp: Hcp }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
@@ -70,6 +73,35 @@ async function end(w: HcpWorkplace) {
   }
 }
 
+// The second speciality of a current one: shown only, never the first one.
+const lookups = useHcpLookups()
+const NONE = 'none'
+const seconding = ref<number | null>(null)
+const second = ref<string | number>(NONE)
+const secondOptions = (w: HcpWorkplace) => [{ value: NONE, label: t('hcps.workplaces.noSecond') }, ...lookups.specialityOptions.value.filter(option => option.value !== w.speciality_id)]
+function startSecond(w: HcpWorkplace) {
+  ending.value = null
+  adding.value = false
+  errors.value = {}
+  seconding.value = w.id
+  second.value = w.second_speciality_id ?? NONE
+}
+async function saveSecond(w: HcpWorkplace) {
+  busy.value = true
+  try {
+    await updateHcpWorkplace(props.hcp.id, w.id, { second_speciality_id: second.value === NONE ? null : Number(second.value) })
+    toast.success(t('studio.list.toast.saved'))
+    seconding.value = null
+    emit('changed')
+  }
+  catch (error) {
+    fail(error)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
 // Add one.
 const adding = ref(false)
 const draft = ref<WorkplaceForm>(emptyWorkplace())
@@ -84,7 +116,9 @@ async function add() {
   if (Object.keys(errors.value).length) return
   busy.value = true
   try {
-    await addHcpWorkplace(props.hcp.id, { hco_id: draft.value.hco_id!, speciality_id: draft.value.speciality_id!, start_date: draft.value.start_date })
+    await addHcpWorkplace(props.hcp.id, {
+      hco_id: draft.value.hco_id!, speciality_id: draft.value.speciality_id!, second_speciality_id: draft.value.second_speciality_id, start_date: draft.value.start_date,
+    })
     toast.success(t('studio.list.toast.saved'))
     adding.value = false
     emit('changed')
@@ -159,9 +193,10 @@ function done() {
               <span class="font-semibold">{{ w.hco?.name ?? '—' }}</span>
               <DlBadge v-if="w.is_main" size="sm" tone="info">{{ t('hcps.workplaces.main') }}</DlBadge>
             </span>
-            <span class="text-xs text-dl-muted">{{ w.speciality?.name ?? '—' }} · {{ when(w) }}</span>
+            <span class="text-xs text-dl-muted">{{ text.specialities(w) ?? '—' }} · {{ when(w) }}</span>
           </span>
-          <template v-if="editing && ending !== w.id">
+          <template v-if="editing && ending !== w.id && seconding !== w.id">
+            <DlButton v-if="isCurrent(w)" variant="ghost" size="sm" @click="startSecond(w)">{{ t('hcps.workplaces.second') }}</DlButton>
             <DlButton v-if="isCurrent(w) && !w.is_main" variant="ghost" size="sm" :loading="busy" @click="makeMain(w)">{{ t('hcps.workplaces.makeMain') }}</DlButton>
             <DlButton v-if="isCurrent(w) && !w.end_date" variant="outline" size="sm" @click="startEnd(w)">{{ t('hcps.workplaces.end') }}</DlButton>
             <button type="button" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-dl-muted hover:bg-dl-line-soft hover:text-dl-rejected" :aria-label="t('hcps.workplaces.deleteTitle', { name: w.hco?.name ?? '' })" @click="remove(w)">
@@ -169,6 +204,14 @@ function done() {
             </button>
           </template>
         </div>
+        <form v-if="editing && seconding === w.id" class="ms-4 flex flex-col gap-2 rounded-xl border border-dl-line p-3" @submit.prevent="saveSecond(w)">
+          <DlSelect v-model="second" :label="t('hcps.workplaces.secondOf', { name: w.speciality?.name ?? '' })" :options="secondOptions(w)" :error="errors.second_speciality_id" />
+          <span class="text-xs text-dl-muted">{{ t('hcps.workplaces.secondHint') }}</span>
+          <div class="flex justify-end gap-2">
+            <DlButton variant="outline" size="sm" @click="seconding = null">{{ t('common.actions.cancel') }}</DlButton>
+            <DlButton type="submit" variant="dark" size="sm" :loading="busy">{{ t('common.actions.save') }}</DlButton>
+          </div>
+        </form>
         <form v-if="editing && ending === w.id" class="ms-4 flex flex-col gap-2 rounded-xl border border-dl-line p-3" @submit.prevent="end(w)">
           <DlDatePicker v-model="endDate" :min="w.start_date ?? undefined" :label="t('hcps.workplaces.lastDay')" :hint="t('hcps.workplaces.lastDayHint')" :error="errors.end_date" />
           <div class="flex justify-end gap-2">

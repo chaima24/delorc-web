@@ -1,5 +1,6 @@
 import { useI18n } from 'vue-i18n'
-import { PERSON_TYPES, type Hcp, type HcpContactedBy, type HcpGender, type HcpPayload, type HcpStatus, type HcpType } from '@/api/tenant/hcps'
+import type { HcoType } from '@/api/tenant/hcos'
+import { PERSON_TYPES, type Hcp, type HcpContactedBy, type HcpGender, type HcpPayload, type HcpStatus, type HcpType, type HcpWorkplace } from '@/api/tenant/hcps'
 
 /** Form values (numbers typed as text). */
 export interface HcpForm {
@@ -24,8 +25,25 @@ export interface HcpForm {
 export interface WorkplaceForm {
   hco_id: number | null
   speciality_id: number | null
+  /** Shown only (docs/api/hco-proposals.md). */
+  second_speciality_id: number | null
   start_date: string
+  /** « Ajouter un professionnel »: an establishment not in the list, typed here instead of `hco_id`. */
+  new_hco?: NewHcoForm | null
 }
+
+/** A new establishment typed inside a workplace. */
+export interface NewHcoForm {
+  name: string
+  type: HcoType
+  wilaya_id: number | null
+  commune_id: number | null
+  address: string
+  phone: string
+  one_key_id: string
+}
+
+export const emptyNewHco = (name = ''): NewHcoForm => ({ name, type: 'clinic', wilaya_id: null, commune_id: null, address: '', phone: '', one_key_id: '' })
 
 /** The parts of a record, each edited on its own (full page) or as a step (Add). */
 export type HcpPart = 'identity' | 'contact' | 'place' | 'ids'
@@ -55,7 +73,18 @@ export function toForm(hcp?: Hcp | null): HcpForm {
   }
 }
 
-export const emptyWorkplace = (): WorkplaceForm => ({ hco_id: null, speciality_id: null, start_date: '' })
+export const emptyWorkplace = (): WorkplaceForm => ({ hco_id: null, speciality_id: null, second_speciality_id: null, start_date: '', new_hco: null })
+
+/** What a workplace sends when adding a professional: `hco_id`, or the new establishment. */
+export function workplacePayload(workplace: WorkplaceForm) {
+  const place = workplace.new_hco
+    ? { hco: {
+        name: workplace.new_hco.name.trim(), type: workplace.new_hco.type, commune_id: workplace.new_hco.commune_id as number,
+        address: workplace.new_hco.address.trim() || null, phone: workplace.new_hco.phone.trim() || null, one_key_id: workplace.new_hco.one_key_id.trim() || null,
+      } }
+    : { hco_id: workplace.hco_id as number }
+  return { ...place, speciality_id: workplace.speciality_id as number, second_speciality_id: workplace.second_speciality_id, start_date: workplace.start_date }
+}
 
 const number = (value: string) => {
   const typed = value.trim()
@@ -91,12 +120,13 @@ export function toPayload(form: HcpForm, parts: HcpPart[] = ['identity', 'contac
       longitude: number(form.longitude),
     })
   }
-  if (parts.includes('ids')) Object.assign(payload, { one_key_id: form.one_key_id.trim(), wkp_id: form.wkp_id.trim() })
+  // A proposal may leave them empty (docs/api/hco-proposals.md).
+  if (parts.includes('ids')) Object.assign(payload, { one_key_id: form.one_key_id.trim() || null, wkp_id: form.wkp_id.trim() || null })
   return payload
 }
 
 /** Required or invalid fields of a part, as field → message. */
-export function checkPart(form: HcpForm, part: HcpPart, messages: { required: string; coordinates: string }): Record<string, string> {
+export function checkPart(form: HcpForm, part: HcpPart, messages: { required: string; coordinates: string }, optionalIds = false): Record<string, string> {
   const errors: Record<string, string> = {}
   if (part === 'identity') {
     if (!form.name.trim()) errors.name = messages.required
@@ -109,7 +139,7 @@ export function checkPart(form: HcpForm, part: HcpPart, messages: { required: st
     if ((lat === null) !== (lng === null) || (lat !== null && (Number.isNaN(lat) || Math.abs(lat) > 90)) || (lng !== null && (Number.isNaN(lng) || Math.abs(lng) > 180)))
       errors.latitude = messages.coordinates
   }
-  if (part === 'ids') {
+  if (part === 'ids' && !optionalIds) {
     if (!form.one_key_id.trim()) errors.one_key_id = messages.required
     if (!form.wkp_id.trim()) errors.wkp_id = messages.required
   }
@@ -128,13 +158,16 @@ export function useHcpText() {
   const place = (hcp: Hcp) => [hcp.commune?.name, hcp.commune?.wilaya?.name].filter(Boolean).join(' · ') || '—'
   /** "M1042" */
   const code = (hcp: Hcp) => (hcp.generated_id ?? '').toUpperCase()
+  /** A workplace's speciality, with the second one: "Endocrinologie, Diabétologie". */
+  const specialities = (workplace?: HcpWorkplace | null) =>
+    [workplace?.speciality?.name, workplace?.second_speciality?.name].filter(Boolean).join(', ') || null
   /** The first current workplace: "Cardiology", "CHU Mustapha". */
   const mainWorkplace = (hcp: Hcp) => {
     const workplace = hcp.current_workplaces?.[0] ?? hcp.workplaces?.find(w => !w.end_date)
-    return { speciality: workplace?.speciality?.name ?? null, hco: workplace?.hco?.name ?? null }
+    return { speciality: workplace?.speciality?.name ?? null, hco: workplace?.hco?.name ?? null, specialities: specialities(workplace) }
   }
 
-  return { type, date, shortDate, place, code, mainWorkplace }
+  return { type, date, shortDate, place, code, mainWorkplace, specialities }
 }
 
 /** The name the avatar takes its initials from: "Dr Karim Benali" → "Karim Benali" (KB). */

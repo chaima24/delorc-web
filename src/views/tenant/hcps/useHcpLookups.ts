@@ -52,7 +52,8 @@ export function useHcpLookups() {
   return {
     wilayaOptions: computed(() => wilayas.value.map(w => ({ value: w.id, label: w.name })).sort(byName)),
     specialityOptions: computed(() => specialities.value.map(s => ({ value: s.id, label: s.name })).sort(byName)),
-    hcoOptions: computed(() => hcos.value.map(h => ({ value: h.id, label: h.name, hint: h.commune?.name ?? undefined })).sort(byName)),
+    // The author's own waiting proposals come too (docs/api/hco-proposals.md), with `pending`.
+    hcoOptions: computed(() => hcos.value.map(h => ({ value: h.id, label: h.name, hint: h.commune?.name ?? undefined, pending: h.status === 'pending' })).sort(byName)),
     communeOptions: (wilayaId: number | null) => (wilayaId ? (communes.value[wilayaId] ?? []).map(c => ({ value: c.id, label: c.name })).sort(byName) : []),
     loadCommunes,
     /** After an organisation was added, renamed or deleted. */

@@ -15,6 +15,7 @@ import DlTextarea from '@/components/DlTextarea.vue'
 import { useToast } from '@/composables/useToast'
 import { today } from '@/views/tenant/users/userDisplay'
 import HcpFields from '../HcpFields.vue'
+import DlSelect from '@/components/DlSelect.vue'
 import HcpWorkplaceFields from '../HcpWorkplaceFields.vue'
 import { checkPart, emptyWorkplace, toForm, toPayload, type HcpPart, type WorkplaceForm } from '../hcpForm'
 import { useHcpLookups } from '../useHcpLookups'
@@ -36,7 +37,10 @@ const reason = ref<HcpCorrectionReason | null>(null)
 const note = ref('')
 const form = ref(toForm(props.hcp))
 /** Current workplaces: the speciality as it should be, and the day it ended when the person ends it. */
-const current = ref<{ workplace: HcpWorkplace; speciality_id: number | null; ending: boolean; end_date: string }[]>([])
+const current = ref<{ workplace: HcpWorkplace; speciality_id: number | null; second: string | number; ending: boolean; end_date: string }[]>([])
+// The second speciality (docs/api/hco-proposals.md): `NONE` = none.
+const NONE = 'none'
+const secondOptions = (first: number | null) => [{ value: NONE, label: t('hcps.workplaces.noSecond') }, ...lookups.specialityOptions.value.filter(option => option.value !== first)]
 const added = ref<WorkplaceForm[]>([])
 const step = ref(0)
 const errors = ref<Record<string, string>>({})
@@ -48,7 +52,7 @@ watch(open, (value) => {
   note.value = ''
   form.value = toForm(props.hcp)
   current.value = (props.hcp.workplaces ?? []).filter(w => !w.end_date || w.end_date >= today())
-    .map(workplace => ({ workplace, speciality_id: workplace.speciality_id, ending: false, end_date: today() }))
+    .map(workplace => ({ workplace, speciality_id: workplace.speciality_id, second: workplace.second_speciality_id ?? NONE, ending: false, end_date: today() }))
   added.value = []
   step.value = 0
   errors.value = {}
@@ -88,10 +92,12 @@ const pointChanged = computed(() => changedFields.value.includes('latitude') || 
 const workplaces = computed<CorrectionWorkplace[]>(() => [
   ...current.value.flatMap((row): CorrectionWorkplace[] => {
     if (row.ending) return [{ action: 'end', id: row.workplace.id, end_date: row.end_date }]
-    return row.speciality_id && row.speciality_id !== row.workplace.speciality_id ? [{ action: 'speciality', id: row.workplace.id, speciality_id: row.speciality_id }] : []
+    const second = row.second === NONE ? null : Number(row.second)
+    const changed = row.speciality_id !== row.workplace.speciality_id || second !== (row.workplace.second_speciality_id ?? null)
+    return row.speciality_id && changed ? [{ action: 'speciality', id: row.workplace.id, speciality_id: row.speciality_id, second_speciality_id: second }] : []
   }),
   ...added.value.filter(w => w.hco_id && w.speciality_id && w.start_date)
-    .map((w): CorrectionWorkplace => ({ action: 'add', hco_id: w.hco_id as number, speciality_id: w.speciality_id as number, start_date: w.start_date })),
+    .map((w): CorrectionWorkplace => ({ action: 'add', hco_id: w.hco_id as number, speciality_id: w.speciality_id as number, second_speciality_id: w.second_speciality_id, start_date: w.start_date })),
 ])
 /** The reminder of the last step: one line per change, with the field's name. */
 const recap = computed(() => [
@@ -175,7 +181,10 @@ async function send() {
             </label>
           </div>
           <DlDatePicker v-if="row.ending" v-model="row.end_date" :label="t('hcps.corrections.endedOn')" :min="row.workplace.start_date ?? undefined" :error="errors[`current.${index}.end_date`]" />
-          <DlCombobox v-else v-model="row.speciality_id" :label="t('hcps.workplaces.speciality')" :options="lookups.specialityOptions.value" />
+          <div v-else class="grid grid-cols-2 gap-2.5">
+            <DlCombobox v-model="row.speciality_id" :label="t('hcps.workplaces.speciality')" :options="lookups.specialityOptions.value" />
+            <DlSelect v-model="row.second" :label="`${t('hcps.workplaces.second')} ${t('hcps.workplaces.optional')}`" :options="secondOptions(row.speciality_id)" />
+          </div>
         </section>
         <section v-for="(_, index) in added" :key="`new-${index}`" class="flex flex-col gap-2 rounded-2xl border border-dl-fg p-3">
           <div class="flex items-center justify-between">

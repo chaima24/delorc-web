@@ -100,6 +100,9 @@ const deciding = ref(false)
 const refusing = ref(false)
 const reason = ref('')
 const reasonError = ref('')
+// Ids missing (its own, or the new establishment's): they are filled on its Demandes card (docs/api/hco-proposals.md).
+const needsIds = computed(() => !!hcp.value && (!hcp.value.one_key_id || !hcp.value.wkp_id
+  || !!hcp.value.current_workplaces?.some(workplace => workplace.hco?.proposed_with === hcp.value?.id && !workplace.hco?.one_key_id)))
 async function approve() {
   if (!hcp.value) return
   deciding.value = true
@@ -187,7 +190,8 @@ async function remove() {
           </span>
           <template v-if="hcp.status === 'pending' && auth.can('hcp-requests.approve') && !refusing">
             <DlButton variant="outline" size="sm" class="text-dl-rejected!" @click="refusing = true">{{ t('hcps.requests.refuseEllipsis') }}</DlButton>
-            <DlButton variant="primary" size="sm" :loading="deciding" @click="approve">{{ t('hcps.requests.approve') }}</DlButton>
+            <DlButton v-if="needsIds" variant="primary" size="sm" icon-end="tabler-arrow-up-right" :to="{ name: 'tenant-hcp-requests' }">{{ t('hcps.requests.fillIds') }}</DlButton>
+            <DlButton v-else variant="primary" size="sm" :loading="deciding" @click="approve">{{ t('hcps.requests.approve') }}</DlButton>
           </template>
         </div>
         <form v-if="refusing" class="flex flex-col gap-2" @submit.prevent="refuse">

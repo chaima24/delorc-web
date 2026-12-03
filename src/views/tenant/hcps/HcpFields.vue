@@ -16,6 +16,8 @@ const props = defineProps<{
   full?: boolean
   /** Hide the type (a correction never changes it). */
   fixedType?: boolean
+  /** A proposal: the external IDs may stay empty, the approver fills them (docs/api/hco-proposals.md). */
+  optionalIds?: boolean
 }>()
 const form = defineModel<HcpForm>('form', { required: true })
 const { t } = useI18n()
@@ -126,7 +128,10 @@ const communeOptions = computed(() => lookups.communeOptions(form.value.wilaya_i
   </div>
 
   <div v-else class="flex flex-col gap-3.5">
-    <DlInput v-model="form.one_key_id" :label="t('hcps.fields.oneKeyId')" :error="errors?.one_key_id" />
-    <DlInput v-model="form.wkp_id" :label="t('hcps.fields.wkpId')" :error="errors?.wkp_id" />
+    <div class="grid grid-cols-2 gap-2.5">
+      <DlInput v-model="form.one_key_id" :label="optionalIds ? `${t('hcps.fields.oneKeyId')} ${t('hcps.workplaces.optional')}` : t('hcps.fields.oneKeyId')" :error="errors?.one_key_id" />
+      <DlInput v-model="form.wkp_id" :label="optionalIds ? `${t('hcps.fields.wkpId')} ${t('hcps.workplaces.optional')}` : t('hcps.fields.wkpId')" :error="errors?.wkp_id" />
+    </div>
+    <span v-if="optionalIds" class="text-xs text-dl-muted">{{ t('hcps.requests.idsHint') }}</span>
   </div>
 </template>
