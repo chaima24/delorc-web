@@ -3,7 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '@/api/errors'
-import { approveVisitPlan, fetchPlanningProfessionals, fetchVisitCalendar, refuseVisitPlan, sendVisitPlan, type CalendarDay, type CalendarVisit, type PlanningProfessional, type VisitCalendar } from '@/api/tenant/visitPlanning'
+import {
+  approveVisitPlan, fetchPlanningPdf, fetchPlanningProfessionals, fetchVisitCalendar, refuseVisitPlan, sendVisitPlan,
+  type CalendarDay, type CalendarEvent, type CalendarSession, type CalendarVisit, type PlanningProfessional, type VisitCalendar,
+} from '@/api/tenant/visitPlanning'
 import { approveVisit, createVisit, fetchVisitPeople, rejectVisit, updateVisit, type VisitPerson } from '@/api/tenant/visits'
 import DlBadge from '@/components/DlBadge.vue'
 import DlButton from '@/components/DlButton.vue'
@@ -90,6 +93,51 @@ async function load() {
   }
 }
 const visitsOf = (day: string) => (calendar.value?.visits ?? []).filter(visit => visit.visit_date === day)
+// Coaching sessions and events (docs/api/planning-agenda.md): a list is null without its right, and then hidden
+// everywhere (calendar, legend). A session has no hour; an event sits on each of its days with its hours.
+const sessionsOf = (day: string): CalendarSession[] => (calendar.value?.coaching ?? []).filter(row => row.date === day)
+interface EventDay { event: CalendarEvent; n: number; total: number; hours: string }
+const daysBetween = (from: string, to: string) => Math.round((dateOf(to).getTime() - dateOf(from).getTime()) / 86_400_000)
+const eventsOf = (day: string): EventDay[] => (calendar.value?.events ?? []).flatMap((event) => {
+  const first = event.start_at.slice(0, 10)
+  const last = event.end_at.slice(0, 10)
+  if (day < first || day > last) return []
+  return [{ event, n: daysBetween(first, day) + 1, total: daysBetween(first, last) + 1, hours: `${event.start_at.slice(11, 16)}–${event.end_at.slice(11, 16)}` }]
+})
+/** « Nadia Amrani » for Karim (coached), « Karim Saadi » for Nadia (coach). */
+const sessionTitle = (row: CalendarSession) => row.other?.full_name ?? '—'
+const sessionState = (row: CalendarSession) => t(`coaching.sessions.state.${row.state}`)
+const eventDetail = (row: EventDay) => [row.event.online ? t('visits.planning.agenda.online') : [row.event.place, row.event.wilaya].filter(Boolean).join(', '),
+  row.total > 1 ? t('visits.planning.agenda.dayOf', { n: row.n, total: row.total }) : ''].filter(Boolean).join(' · ')
+const openSession = (row: CalendarSession) => router.push({ name: 'tenant-coaching-session', params: { id: row.id } })
+const openEvent = (row: EventDay) => router.push({ name: 'tenant-event', params: { id: row.event.id } })
+const SESSION_CLASS = 'bg-dl-ink text-dl-on-ink dark:bg-dl-fg dark:text-dl-mist'
+const EVENT_CLASS = 'bg-dl-signal text-dl-ink'
+
+// « PDF »: the person and the period on screen (the month itself in the month view), opened in a new tab.
+const pdfLoading = ref(false)
+async function downloadPdf() {
+  // The tab opens on the click itself: a browser blocks a window opened later, once the file has arrived.
+  const tab = window.open('', '_blank')
+  pdfLoading.value = true
+  const first = `${anchor.value.slice(0, 7)}-01`
+  const period = view.value === 'month'
+    ? { from: first, to: isoOf(new Date(dateOf(first).getFullYear(), dateOf(first).getMonth() + 1, 0)) }
+    : range.value
+  try {
+    const url = URL.createObjectURL(await fetchPlanningPdf({ user_id: userId.value ?? undefined, ...period }))
+    if (tab) tab.location.href = url
+    else window.location.assign(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  }
+  catch {
+    tab?.close()
+    toast.error(t('studio.list.toast.failed'))
+  }
+  finally {
+    pdfLoading.value = false
+  }
+}
 const markOf = (day: string): CalendarDay | undefined => calendar.value?.days.find(mark => mark.date === day)
 const isWeekend = (day: string) => !!calendar.value?.weekend_days.includes(dateOf(day).getDay())
 /** The cycle that holds the day shown (the first of the period otherwise). */
@@ -360,6 +408,7 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
           <strong class="min-w-36 text-center text-sm first-letter:uppercase">{{ periodLabel }}</strong>
           <DlIconButton icon="tabler-chevron-right" variant="outline" :size="38" :label="t('visits.planning.next')" @click="step(1)" />
           <DlButton variant="outline" size="sm" @click="anchor = todayIso()">{{ t('visits.planning.today') }}</DlButton>
+          <DlButton variant="outline" size="sm" icon="tabler-file-type-pdf" :loading="pdfLoading" @click="downloadPdf">{{ t('visits.planning.agenda.pdf') }}</DlButton>
           <DlSegmented v-model="view" :label="t('visits.planning.viewLabel')" :items="views" />
         </div>
       </div>
@@ -395,6 +444,30 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
               <span v-if="markOf(day)" class="truncate text-dl-muted">{{ markOf(day)!.name ?? t(`visits.planning.mark.${markOf(day)!.kind}`) }}<template v-if="markOf(day)!.kind === 'half'"> · ½</template></span>
               <span v-else-if="isWeekend(day)" class="text-dl-muted">{{ t('visits.planning.mark.weekend') }}</span>
               <button
+                v-for="row in sessionsOf(day)"
+                :key="`s${row.id}`"
+                type="button"
+                class="rounded-md px-1.5 py-0.5 text-start font-semibold"
+                :class="[SESSION_CLASS, view === 'week' && 'py-1.5']"
+                :title="`${t('visits.planning.agenda.coaching')} · ${sessionTitle(row)} · ${sessionState(row)}`"
+                @click="openSession(row)"
+              >
+                <span class="flex items-center gap-1 truncate"><DlIcon icon="tabler-school" :size="13" />{{ view === 'week' ? t(`visits.planning.agenda.${row.as}`, { name: sessionTitle(row) }) : sessionTitle(row) }}</span>
+                <small class="block text-[10.5px]" :class="row.state === 'late' ? 'text-dl-pending' : 'text-dl-signal dark:text-dl-teal'">{{ sessionState(row) }}</small>
+              </button>
+              <button
+                v-for="row in eventsOf(day)"
+                :key="`e${row.event.id}`"
+                type="button"
+                class="rounded-md px-1.5 py-0.5 text-start font-semibold"
+                :class="[EVENT_CLASS, view === 'week' && 'whitespace-normal py-1.5']"
+                :title="`${row.event.name} · ${row.hours}`"
+                @click="openEvent(row)"
+              >
+                <span class="flex items-center gap-1" :class="view === 'month' && 'truncate'"><DlIcon icon="tabler-calendar-event" :size="13" /><span class="truncate">{{ view === 'week' ? `${row.hours} · ${row.event.name}` : row.event.name }}</span></span>
+                <small v-if="view === 'week'" class="block font-normal opacity-80">{{ eventDetail(row) }}</small>
+              </button>
+              <button
                 v-for="visit in visitsOf(day).slice(0, view === 'month' ? 3 : undefined)"
                 :key="visit.id"
                 type="button"
@@ -421,12 +494,19 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
           </p>
           <div class="flex min-h-12 flex-wrap items-center gap-2 border-b border-dl-line px-1 pb-2.5" :class="over === 'none' && 'bg-dl-signal-soft'" v-bind="dropZone('none')" @drop.prevent="drop(anchor)">
             <strong class="w-24 text-[13px]">{{ t('visits.planning.noTime') }}</strong>
+            <button v-for="row in sessionsOf(anchor)" :key="`s${row.id}`" type="button" class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold" :class="SESSION_CLASS" @click="openSession(row)">
+              <DlIcon icon="tabler-school" :size="14" />{{ t(`visits.planning.agenda.${row.as}`, { name: sessionTitle(row) }) }}
+              <span :class="row.state === 'late' ? 'text-dl-pending' : 'text-dl-signal dark:text-dl-teal'">· {{ sessionState(row) }}</span>
+            </button>
             <button v-for="visit in visitsOf(anchor).filter(row => !row.visit_time)" :key="visit.id" type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold" :class="chipClass(visit)" :draggable="movable(visit)" @dragstart="start($event, { kind: 'visit', visit })" @dragend="end" @click="openVisit(visit)">{{ visit.target.name }}</button>
             <span class="text-xs text-dl-muted">{{ t('visits.planning.noTimeHint') }}</span>
           </div>
           <div v-for="hour in HOURS" :key="hour" class="grid min-h-11 grid-cols-[56px_1fr] border-b border-dl-line-soft text-xs" :class="over === hour && 'bg-dl-signal-soft'" v-bind="dropZone(hour)" @drop.prevent="drop(anchor, hour)">
             <span class="px-1 py-1.5 text-dl-muted">{{ hour }}</span>
             <span class="flex flex-wrap items-center gap-1.5 py-1">
+              <button v-for="row in eventsOf(anchor).filter(item => item.hours.slice(0, 2) === hour.slice(0, 2) || (hour === HOURS[0] && item.hours.slice(0, 2) < hour.slice(0, 2)))" :key="`e${row.event.id}`" type="button" class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold" :class="EVENT_CLASS" @click="openEvent(row)">
+                <DlIcon icon="tabler-calendar-event" :size="14" />{{ row.hours }} · {{ row.event.name }}<template v-if="eventDetail(row)"> · {{ eventDetail(row) }}</template>
+              </button>
               <button v-for="visit in visitsOf(anchor).filter(row => row.visit_time?.slice(0, 2) === hour.slice(0, 2))" :key="visit.id" type="button" class="rounded-lg px-2.5 py-1.5 font-semibold" :class="chipClass(visit)" :draggable="movable(visit)" @dragstart="start($event, { kind: 'visit', visit })" @dragend="end" @click="openVisit(visit)">
                 {{ visit.visit_time }} · {{ visit.target.name }}<template v-if="visit.target.commune"> · {{ visit.target.commune }}</template>
               </button>
@@ -439,6 +519,8 @@ const weekdays = computed(() => dates.value.slice(0, 7).map(day => d(dateOf(day)
           <li><span class="rounded-md bg-dl-teal/12 px-1.5 py-0.5 font-semibold text-dl-teal">{{ t('visits.state.done') }}</span></li>
           <li><span class="rounded-md bg-dl-pending/12 px-1.5 py-0.5 font-semibold text-dl-pending">{{ t('visits.state.late') }}</span></li>
           <li><span class="rounded-md border border-dashed border-dl-cobalt px-1.5 py-0.5 font-semibold text-dl-cobalt">{{ t('visits.planning.afterDeadline') }}</span></li>
+          <li v-if="calendar?.coaching"><span class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold" :class="SESSION_CLASS"><DlIcon icon="tabler-school" :size="13" />{{ t('visits.planning.agenda.coaching') }}</span></li>
+          <li v-if="calendar?.events"><span class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold" :class="EVENT_CLASS"><DlIcon icon="tabler-calendar-event" :size="13" />{{ t('visits.planning.agenda.event') }}</span></li>
           <template v-if="plan">
             <li v-for="state in (['draft', 'waiting', 'approved', 'rejected'] as const)" :key="state"><span class="rounded-md px-1.5 py-0.5 font-semibold" :class="APPROVAL_CLASS[state]">{{ t(`visits.approval.state.${state}`) }}</span></li>
           </template>

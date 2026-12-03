@@ -1,0 +1,250 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Planning : séances de coaching, événements et PDF</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../studio-mockups/mockup.css"><style>
+.ws-nav { background: var(--ink); border-radius: 18px; padding: 7px; display: flex; gap: 6px; }
+.ws-nav a { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--on-ink-muted); }
+.ws-nav a.on { background: var(--signal); color: var(--ink); }
+.step-label { width: 1440px; margin: 0 28px 14px; display: flex; align-items: center; gap: 12px; }
+.step-label b { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); color: var(--signal); display: inline-flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; flex-shrink: 0; }
+.step-label span { font-size: 15px; color: var(--body); } .step-label strong { color: var(--ink); }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.side { width: 300px; flex-shrink: 0; background: var(--paper); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.pro { border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 13px; display: flex; align-items: center; gap: 8px; background: var(--paper); }
+.pro small { display: block; color: var(--muted); font-size: 11.5px; } .pro .left { margin-inline-start: auto; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.seg-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.cal { background: var(--paper); border-radius: 24px; padding: 14px; }
+.grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dow { font-size: 12px; color: var(--muted); font-weight: 600; padding: 2px 6px; }
+.day { min-height: 104px; border: 1px solid var(--line-soft); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; position: relative; min-width: 0; }
+.day b { font-size: 12.5px; } .day.we { background: var(--mist); } .day.today { border: 2px solid var(--ink); }
+.day.off { background: rgba(47,84,235,.07); } .day.hol { background: rgba(180,83,9,.07); }
+.ev { border-radius: 7px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ev svg { flex-shrink: 0; }
+.ev.plan { background: rgba(47,84,235,.1); color: var(--cobalt); } .ev.done { background: #E2F4E8; color: #0F7A3D; } .ev.late { background: rgba(180,83,9,.12); color: var(--amber); }
+.ev.dnote { background: transparent; color: var(--muted); font-weight: 400; padding: 0 2px; }
+/* New: a coaching session (dark) and an event (signal green), each with its icon. */
+.ev.coach { background: var(--ink); color: var(--mist); } .ev.coach .st { color: var(--signal); font-weight: 600; }
+.ev.coach.lt .st { color: #F5B26B; }
+.ev.event { background: var(--signal); color: var(--ink); }
+.more { color: var(--muted); padding: 0 2px; }
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; } .wk .day { min-height: 400px; font-size: 12px; } .wk .ev { white-space: normal; padding: 5px 7px; display: block; } .wk .ev small { display: block; font-weight: 400; opacity: .85; }
+.hours { display: grid; grid-template-columns: 56px 1fr; font-size: 12px; } .hours .h { color: var(--muted); padding: 6px 4px; border-top: 1px solid var(--line-soft); height: 40px; } .hours .slot { border-top: 1px solid var(--line-soft); height: 40px; padding: 3px; display: flex; gap: 6px; }
+.hours .slot .ev { padding: 5px 8px; }
+.why { font-size: 12.5px; color: var(--muted); background: var(--mist); border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start; } .why svg { flex-shrink: 0; margin-top: 1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.legend .ev { display: inline-flex; }
+.seg2 { display: inline-flex; background: var(--mist); border-radius: 12px; padding: 3px; gap: 2px; } .seg2 span { padding: 6px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--body); } .seg2 span.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(15,31,28,.12); }
+.callout { position: absolute; background: var(--paper); border-radius: 14px; box-shadow: 0 20px 50px -20px rgba(15,31,28,.45); padding: 10px 12px; font-size: 12.5px; width: 250px; z-index: 4; display: flex; flex-direction: column; gap: 3px; }
+.callout b { font-size: 13.5px; }
+.rules { width: 1440px; margin: 0 28px 60px; } .rules li { margin: 6px 0; font-size: 14px; color: var(--body); } .rules b { color: var(--ink); }
+/* The PDF: an A4 page, as mpdf prints it. */
+.pdfwrap { display: flex; gap: 28px; align-items: flex-start; padding: 24px 28px; flex: 1; }
+.a4 { width: 595px; min-height: 842px; background: #fff; box-shadow: 0 20px 50px -24px rgba(15,31,28,.45); padding: 36px 40px; font-size: 11px; color: #1d2a27; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+.a4 h1 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; margin: 0; }
+.a4 .meta { color: #5B6B66; font-size: 10.5px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #DCE3DF; padding-bottom: 8px; }
+.a4 .dayhead { background: #F2F4F1; border-radius: 6px; padding: 5px 8px; font-weight: 700; font-size: 11.5px; margin-top: 4px; }
+.a4 table { width: 100%; border-collapse: collapse; } .a4 td { padding: 5px 6px; border-bottom: 1px solid #EDF1EF; vertical-align: top; }
+.a4 td.h { width: 74px; white-space: nowrap; color: #44544F; font-variant-numeric: tabular-nums; } .a4 td.k { width: 72px; font-weight: 700; font-size: 10px; } .a4 td.s { width: 70px; text-align: end; color: #5B6B66; font-size: 10px; }
+.a4 td small { display: block; color: #5B6B66; font-size: 9.5px; }
+.a4 .holiday { color: #B45309; font-size: 10.5px; padding: 4px 8px; }
+.a4 .foot { margin-top: auto; display: flex; justify-content: space-between; color: #5B6B66; font-size: 9.5px; border-top: 1px solid #DCE3DF; padding-top: 6px; }
+.k-visit { color: #2F54EB; } .k-coach { color: #0F1F1C; } .k-event { color: #4E6B00; } .k-act { color: #5B6B66; }
+</style></head><body>
+<p class="caption"><strong>Lacune 2 : un seul planning (visites, coaching, événements) et son PDF.</strong> Visites › Planning montre déjà les visites, les journées d'activité et les jours fériés d'une personne. Il gagne ses <b>séances de coaching</b> (comme coach ou coaché) et ses <b>événements</b> (participant ou organisateur, validés ou clôturés), et un bouton <b>PDF</b> de la période affichée. Exemple : Karim Saadi (VM, Cardio Alger), puis Nadia Amrani, sa superviseure, en novembre 2026 ; aujourd'hui = lundi 16 nov. Les points à approuver sont en bas.</p>
+<div id="frames"></div>
+<ol class="rules">
+  <li><b>Décidé le 2 déc.</b> : Visites › Planning est élargi (pas de nouvelle page) ; événements où la personne participe ou qu'elle organise, une fois validés ou clôturés ; séances où elle est coach ou coachée, tous les états sauf annulée, avec un badge d'état (« en retard » quand le jour est passé) ; un clic ouvre la séance ou l'événement, qui se planifient et se déplacent là où ils le sont aujourd'hui ; une légende, rien à masquer ; le PDF : qui voit le planning de la personne, la période affichée, un bloc par jour qui a quelque chose, les jours fériés sur une ligne, dans la langue de la personne ; chaque sorte suit son droit et l'interrupteur de son module.</li>
+  <li><b>Proposé, à confirmer :</b>
+    <ul>
+      <li><b>l'aspect</b> : une séance de coaching = une pastille foncée avec l'icône coaching, le nom de l'autre personne (« Nadia Amrani » pour Karim, « Karim Saadi » pour Nadia) et son état en petit dessous (en vue mois) ou à côté (semaine, jour) ; un événement = une pastille vert vif avec l'icône événement, son nom et ses heures ; les visites gardent leurs couleurs d'état ; la légende du bas gagne ces deux pastilles ;</li>
+      <li><b>un événement de plusieurs jours</b> est affiché sur chacun de ses jours (« jour 1 sur 2 »), avec ses heures de début et de fin ; dans la vue jour, il prend ses heures ;</li>
+      <li><b>une séance n'a pas d'heure</b> : en vue jour, elle va dans la ligne « Sans heure » ; en vue mois et semaine, elle passe avant les visites du jour ;</li>
+      <li><b>aucun nouveau contrôle</b> : on peut toujours planifier une visite un jour de séance ou d'événement (la séance accompagne justement des visites) ; seules les journées d'activité complètes et les jours fériés refusent, comme aujourd'hui ; les séances et événements ne comptent pas dans « reste à planifier » ni dans le maximum de médecins par jour ;</li>
+      <li><b>le bouton « PDF »</b> est dans la barre du haut, à côté de « Aujourd'hui » ; il prend la personne et la période affichées (mois, semaine ou jour) ; le fichier s'appelle « Planning Karim Saadi 2026-11-15.pdf », A4 portrait, une page par semaine au plus ; chaque ligne : heure, sorte, titre, lieu, état ; une visite annulée n'y figure pas ;</li>
+      <li><b>sans droit</b> sur le coaching ou les événements, ou avec le module événements coupé, la sorte n'apparaît ni à l'écran, ni dans la légende, ni dans le PDF.</li>
+    </ul>
+  </li>
+</ol>
+<script>
+const svg = (d, s = 14) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' aria-hidden='true'><path fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='${d}'/></svg>`
+const I = {
+  left: svg('M15 6l-6 6l6 6', 16), right: svg('M9 6l6 6l-6 6', 16),
+  pdf: svg('M14 3v4a1 1 0 0 0 1 1h4M5 12V5a2 2 0 0 1 2-2h7l5 5v4M5 18h1.5a1.5 1.5 0 0 0 0-3H5v6M17 18h2M20 15h-3v6M11 15v6h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z', 16),
+  coach: svg('M22 9L12 5L2 9l10 4zv6M6 10.6V16a6 3 0 0 0 12 0v-5.4', 13),
+  event: svg('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16M8 15h2v2H8z', 13),
+  info: svg('M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1', 16),
+  click: svg('M3 12h3M12 3v3M7.8 7.8L5.6 5.6M16.2 7.8l2.2-2.2M7.8 16.2l-2.2 2.2M12 12l9 3l-4 2l-2 4z', 16),
+  bell: svg('M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1', 20),
+}
+const logo = `<svg width='44' height='44' viewBox='0 0 48 48'><rect width='48' height='48' rx='14' fill='#1B302C'/><path d='M15 28 V13 H23 A11 11 0 0 1 23 35 H21' fill='none' stroke='#C8F03C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='15' cy='35' r='3.2' fill='#C8F03C'/></svg>`
+const label = (n, text) => `<div class='step-label'><b>${n}</b><span>${text}</span></div>`
+const frame = (who, inner, h = 760) => `<div class='frame' style='min-height:${h}px;position:relative'><nav class='rail' style='width:84px;align-items:center;padding:18px 0'>${logo}<span style='margin-top:auto;width:68px;height:56px;border-radius:14px;background:var(--signal);color:var(--ink);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center'>Visites</span></nav>
+<div class='main' style='min-width:0;flex:1'><div class='topbar'><span class='iconbtn'>⇥</span><strong style='font-size:14px'>Demo Pharma</strong><div class='search'>Rechercher ou aller à une page… <span class='kbd'>Ctrl K</span></div><span class='hint' style='margin-inline-start:auto;display:flex;align-items:center;gap:10px'>${I.bell}${who}</span><span class='avatar'>${who.split(' ').map(w => w[0]).slice(0, 2).join('')}</span></div>
+<div style='display:flex;flex:1;gap:16px;padding:18px 28px 24px;align-items:flex-start'>${inner}</div></div></div>`
+
+// Items
+const V = (cls, time, name) => `<span class='ev ${cls}'>${time ? time + ' · ' : ''}${name}</span>`
+const C = (who, state, late = false) => `<span class='ev coach ${late ? 'lt' : ''}' style='display:block;padding:3px 6px'><span style='display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis'>${I.coach}${who}</span><span class='st' style='display:block;font-size:10.5px'>${state}</span></span>`
+const E = (name, hours) => `<span class='ev event'>${I.event}<span style='overflow:hidden;text-overflow:ellipsis'>${hours ? hours + ' · ' : ''}${name}</span></span>`
+const note = t => `<span class='ev dnote'>${t}</span>`
+const more = n => `<span class='more'>+${n} autres</span>`
+
+const head = (person, period, view, sub) => `<div style='display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px'>
+  <div><div class='label'>Visites</div><h1 class='display' style='font-size:36px;margin:2px 0 4px'>Planning</h1><div class='hint'>${sub}</div></div>
+  <div style='display:flex;align-items:center;gap:8px'>${person ? `<span class='input' style='height:38px;font-size:13px;white-space:nowrap'>Personne : <b style='margin-inline-start:4px'>${person}</b> ▾</span>` : ''}
+    <span class='iconbtn' style='width:38px;height:38px'>${I.left}</span><strong style='min-width:150px;text-align:center;font-size:14px'>${period}</strong><span class='iconbtn' style='width:38px;height:38px'>${I.right}</span>
+    <span class='btn outline' style='height:34px;font-size:13px'>Aujourd'hui</span>
+    <span class='btn outline' style='height:34px;font-size:13px;border:2px solid var(--ink)'>${I.pdf} PDF</span>
+    <span class='seg2'>${['Mois', 'Semaine', 'Jour'].map(v => `<span class='${v === view ? 'on' : ''}'>${v}</span>`).join('')}</span></div></div>`
+
+const legend = (coach = true, event = true) => `<div class='legend'><span>Légende :</span>${V('plan', '', 'Planifiée')}${V('done', '', 'Réalisée')}${V('late', '', 'En retard')}
+  ${coach ? `<span class='ev coach'>${I.coach}Séance de coaching</span>` : ''}${event ? `<span class='ev event'>${I.event}Événement</span>` : ''}
+  <span style='display:inline-flex;align-items:center;gap:5px'><i style='width:12px;height:12px;border-radius:4px;background:rgba(47,84,235,.12)'></i>Activité</span>
+  <span style='display:inline-flex;align-items:center;gap:5px'><i style='width:12px;height:12px;border-radius:4px;background:rgba(180,83,9,.12)'></i>Jour férié</span>
+  <span style='display:inline-flex;align-items:center;gap:5px'><i style='width:12px;height:12px;border-radius:4px;background:var(--mist);border:1px solid var(--line)'></i>Week-end</span></div>`
+
+const side = `<aside class='side'><span class='seg2' style='display:flex'><span class='on' style='flex:1;text-align:center'>Professionnels</span><span style='flex:1;text-align:center'>Tournées</span></span>
+  <span class='input' style='height:38px;font-size:13px'>Rechercher un professionnel</span>
+  <div style='display:flex;gap:6px'><span class='chip ok'>Reste à planifier 18</span><span class='chip'>Tous 213</span></div>
+  ${[['#b8f4bf', 'Dr Nora Saidi', 'Cardiologie · Bab Ezzouar', 'reste 1 sur 3'], ['#b8f4bf', 'Dr Yacine Belkacem', 'Cardiologie · Dar El Beïda', 'reste 2 sur 3'], ['#80ffff', 'Dr Imene Cherif', 'Cardiologie · Rouiba', 'reste 1 sur 2'], ['#80ffff', 'Pharmacie Ibn Sina', 'Pharmacie · Kouba', 'reste 1 sur 2'], ['#c0c0c0', 'Dr Walid Brahimi', 'Cardiologie · Bordj El Kiffan', 'reste 1 sur 1']]
+    .map(([c, n, s, l]) => `<div class='pro'><i class='seg-dot' style='background:${c}'></i><span style='min-width:0'>${n}<small>${s}</small></span><span class='left'>${l}</span></div>`).join('')}
+  <div class='hint' style='font-size:12px'>Glissez un professionnel sur un jour pour planifier une visite.</div></aside>`
+
+// Karim, November 2026 (Sunday first; Friday and Saturday off). Today = Monday 16.
+const KARIM = {
+  1: { cls: 'hol', items: [note('Fête de la Révolution')] },
+  2: { items: [V('done', '09:00', 'Dr Nora Saidi'), V('done', '10:30', 'Dr Amel Rahal'), more(5)] },
+  3: { items: [V('done', '09:30', 'Pharmacie Ibn Sina'), V('done', '', 'Dr Imene Cherif'), more(6)] },
+  4: { items: [C('Nadia Amrani', 'Acceptée'), V('done', '09:00', 'Dr Yacine Belkacem'), more(7)] },
+  5: { items: [V('done', '09:00', 'Dr Walid Brahimi'), V('done', '11:00', 'Pharmacie El Amel'), more(4)] },
+  8: { items: [V('done', '', 'Dr Rym Aït Ali'), V('done', '', 'Dr Kamel Benali'), more(6)] },
+  9: { items: [V('done', '09:00', 'Dr Lyes Amara'), V('done', '', 'Pharmacie Les Pins'), more(7)] },
+  10: { items: [V('done', '', 'Dr Sonia Bey'), more(8)] },
+  11: { items: [V('done', '09:30', 'Dr Hakim Lounis'), V('late', '', 'Dr Farid Meziane'), more(5)] },
+  12: { cls: 'off', items: [note('Formation (journée)')] },
+  15: { items: [V('done', '09:00', 'Dr Nora Saidi'), V('late', '11:00', 'Dr Amel Rahal'), more(6)] },
+  16: { today: true, items: [V('plan', '09:00', 'Dr Imene Cherif'), V('plan', '10:30', 'Dr Malik Ferhat'), more(6)] },
+  17: { items: [C('Nadia Amrani', 'Planifiée'), V('plan', '09:00', 'Dr Yacine Belkacem'), more(5)] },
+  18: { items: [E('Congrès algérien de cardiologie'), V('plan', '17:30', 'Pharmacie Ibn Sina')] },
+  19: { items: [E('Congrès algérien de cardiologie')] },
+  22: { items: [V('plan', '09:00', 'Dr Walid Brahimi'), V('plan', '', 'Dr Assia Kaddour'), more(4)] },
+  23: { items: [V('plan', '', 'Dr Rym Aït Ali'), more(3)] },
+  24: { items: [V('plan', '09:30', 'Dr Kamel Benali')] },
+  25: { cls: 'off', items: [note('Réunion (½ journée)'), V('plan', '14:00', 'Dr Sonia Bey')] },
+  26: { items: [V('plan', '', 'Dr Lyes Amara')] },
+  29: { items: [] }, 30: { items: [] },
+}
+const month = (data, extraCell = {}) => {
+  const dows = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.']
+  let cells = ''
+  for (let d = 1; d <= 35; d++) {
+    if (d > 30) { cells += `<div class='day' style='opacity:.35'><b>${d - 30}</b></div>`; continue }
+    const dow = (d - 1) % 7, x = data[d] ?? { items: [] }
+    const cls = [dow >= 5 ? 'we' : '', x.cls ?? '', x.today ? 'today' : ''].join(' ')
+    cells += `<div class='day ${cls}'><b>${d}</b>${x.items.join('')}${extraCell[d] ?? ''}</div>`
+  }
+  return `<div class='grid7'>${dows.map(d => `<span class='dow'>${d}</span>`).join('')}${cells}</div>`
+}
+
+// 1. Karim, month
+const f1 = side + `<div class='col'>${head('', 'Novembre 2026', 'Mois', 'Cycle du 1 au 30 nov. · 96 réalisées, 61 planifiées sur 240 à faire')}
+  <div class='cal'>${month(KARIM)}</div>${legend()}</div>`
+
+// 2. Karim, week of 15 Nov
+const wkDays = [
+  ['Dim. 15', '', [V('done', '09:00', 'Dr Nora Saidi<small>Bab Ezzouar</small>'), V('late', '11:00', 'Dr Amel Rahal<small>Reghaïa</small>'), V('done', '14:00', 'Pharmacie El Amel<small>Kouba</small>')]],
+  ['Lun. 16', 'today', [V('plan', '09:00', 'Dr Imene Cherif<small>Rouiba</small>'), V('plan', '10:30', 'Dr Malik Ferhat<small>Bab Ezzouar</small>'), V('plan', '14:00', 'Pharmacie Les Pins<small>Dar El Beïda</small>')]],
+  ['Mar. 17', '', [`<span class='ev coach'>${I.coach} Coaching avec Nadia Amrani<small style='color:var(--signal)'>Planifiée · toute la journée</small></span>`, V('plan', '09:00', 'Dr Yacine Belkacem<small>Dar El Beïda</small>'), V('plan', '10:30', 'Dr Rym Aït Ali<small>Bordj El Kiffan</small>'), V('plan', '14:00', 'Pharmacie Ibn Sina<small>Kouba</small>')]],
+  ['Mer. 18', '', [`<span class='ev event'>${I.event} 09:00–17:00 · Congrès algérien de cardiologie<small>Hôtel El Aurassi, Alger · jour 1 sur 2</small></span>`, V('plan', '17:30', 'Pharmacie Ibn Sina<small>Kouba</small>')]],
+  ['Jeu. 19', '', [`<span class='ev event'>${I.event} 09:00–17:00 · Congrès algérien de cardiologie<small>Hôtel El Aurassi, Alger · jour 2 sur 2</small></span>`]],
+  ['Ven. 20', 'we', []], ['Sam. 21', 'we', []],
+]
+const f2 = side + `<div class='col' style='position:relative'>${head('', '15 – 21 nov. 2026', 'Semaine', 'Cycle du 1 au 30 nov. · 96 réalisées, 61 planifiées sur 240 à faire')}
+  <div class='cal'><div class='wk'>${wkDays.map(([d, c, items]) => `<div class='day ${c}'><b>${d}</b>${items.join('')}</div>`).join('')}</div></div>
+  <div class='callout' style='left:740px;top:470px'><b>Congrès algérien de cardiologie</b><span class='hint'>Un clic ouvre la page de l'événement.</span><span>Karim est participant ; l'événement est validé.</span></div>
+  ${legend()}</div>`
+
+// 3. Karim, day Tue 17
+const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00']
+const slot = { '09:00': V('plan', '09:00', 'Dr Yacine Belkacem · Dar El Beïda'), '10:00': V('plan', '10:30', 'Dr Rym Aït Ali · Bordj El Kiffan'), '14:00': V('plan', '14:00', 'Pharmacie Ibn Sina · Kouba') }
+const f3 = side + `<div class='col'>${head('', 'Mardi 17 novembre 2026', 'Jour', 'Cycle du 1 au 30 nov. · 96 réalisées, 61 planifiées sur 240 à faire')}
+  <div class='cal' style='display:flex;flex-direction:column;gap:8px'>
+    <div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:2px 4px 10px'><b style='font-size:12px;color:var(--muted);width:72px'>Sans heure</b>
+      <span class='ev coach' style='padding:6px 10px'>${I.coach} Coaching avec Nadia Amrani <span class='st'>· Planifiée</span></span>
+      <span class='hint' style='font-size:12px'>Une séance est pour la journée : elle n'a pas d'heure.</span></div>
+    <div class='hours'>${hours.map(h => `<span class='h'>${h}</span><span class='slot'>${slot[h] ?? ''}</span>`).join('')}</div></div>
+  <div class='why'>${I.info}<span>Nadia accompagne Karim ce jour-là : la séance montrera les visites où elle est « Accompagné par ». Karim peut toujours planifier des visites ce jour (aucun nouveau contrôle).</span></div>
+  ${legend()}</div>`
+
+// 4. Nadia, her own month: her sessions as coach, the event she organises.
+const NADIA = {
+  1: { cls: 'hol', items: [note('Fête de la Révolution')] },
+  4: { items: [C('Karim Saadi', 'Acceptée')] },
+  9: { items: [C('Sara Ouali', 'Validée')] },
+  10: { items: [V('done', '10:00', 'Dr Hakim Lounis')] },
+  12: { cls: 'off', items: [note('Formation (journée)')] },
+  15: { items: [C('Sara Ouali', 'En retard', true)] },
+  16: { today: true, items: [] },
+  17: { items: [C('Karim Saadi', 'Planifiée')] },
+  23: { items: [E('Soirée scientifique Tensio', '19:00')] },
+  24: { items: [C('Yacine Boudiaf', 'Planifiée')] },
+  26: { items: [C('Lina Haddad', 'Planifiée')] },
+}
+const f4 = `<div class='col' style='position:relative'>${head('Nadia Amrani', 'Novembre 2026', 'Mois', 'Pas de cycle ce mois-ci')}
+  <div class='cal'>${month(NADIA)}</div>
+  <div class='callout' style='left:1010px;top:560px'><b>Coaching · Sara Ouali · 15 nov.</b><span class='hint'>En retard : le jour est passé et la séance n'est pas validée.</span><span>Un clic ouvre la séance (Coaching › Séances).</span></div>
+  <div class='why'>${I.info}<span>Sur son propre planning, Nadia voit les séances qu'elle donne (nom du coaché) et la soirée qu'elle organise. Le congrès du 18–19 n'y est pas : elle n'y participe pas et ne l'organise pas. Avec « Personne : Karim Saadi », elle voit le planning de Karim comme en 1.</span></div>
+  ${legend()}</div>`
+
+// 5. The PDF of Karim's week.
+const row = (h, k, kc, title, sub, st) => `<tr><td class='h'>${h}</td><td class='k ${kc}'>${k}</td><td>${title}<small>${sub}</small></td><td class='s'>${st}</td></tr>`
+const pdf = `<div class='a4'>
+  <h1>Planning de Karim Saadi</h1>
+  <div class='meta'><span>VM · Cardio Alger · semaine du 15 au 21 novembre 2026</span><span>Téléchargé le 16 nov. 2026 à 08:12 par Karim Saadi</span></div>
+  <div class='dayhead'>Dimanche 15 novembre</div><table>
+   ${row('09:00', 'Visite', 'k-visit', 'Dr Nora Saidi', 'Cardiologie · Bab Ezzouar', 'Réalisée')}
+   ${row('11:00', 'Visite', 'k-visit', 'Dr Amel Rahal', 'Cardiologie · Reghaïa', 'En retard')}
+   ${row('14:00', 'Visite', 'k-visit', 'Pharmacie El Amel', 'Pharmacie · Kouba', 'Réalisée')}</table>
+  <div class='dayhead'>Lundi 16 novembre</div><table>
+   ${row('09:00', 'Visite', 'k-visit', 'Dr Imene Cherif', 'Cardiologie · Rouiba', 'Planifiée')}
+   ${row('10:30', 'Visite', 'k-visit', 'Dr Malik Ferhat', 'Cardiologie · Bab Ezzouar', 'Planifiée')}
+   ${row('14:00', 'Visite', 'k-visit', 'Pharmacie Les Pins', 'Pharmacie · Dar El Beïda', 'Planifiée')}</table>
+  <div class='dayhead'>Mardi 17 novembre</div><table>
+   ${row('Journée', 'Coaching', 'k-coach', 'Séance avec Nadia Amrani', 'Programme Coaching VM 2026', 'Planifiée')}
+   ${row('09:00', 'Visite', 'k-visit', 'Dr Yacine Belkacem', 'Cardiologie · Dar El Beïda', 'Planifiée')}
+   ${row('10:30', 'Visite', 'k-visit', 'Dr Rym Aït Ali', 'Cardiologie · Bordj El Kiffan', 'Planifiée')}
+   ${row('14:00', 'Visite', 'k-visit', 'Pharmacie Ibn Sina', 'Pharmacie · Kouba', 'Planifiée')}</table>
+  <div class='dayhead'>Mercredi 18 novembre</div><table>
+   ${row('09:00 – 17:00', 'Événement', 'k-event', 'Congrès algérien de cardiologie', 'Congrès · Hôtel El Aurassi, Alger · jour 1 sur 2', 'Validé')}
+   ${row('17:30', 'Visite', 'k-visit', 'Pharmacie Ibn Sina', 'Pharmacie · Kouba', 'Planifiée')}</table>
+  <div class='dayhead'>Jeudi 19 novembre</div><table>
+   ${row('09:00 – 17:00', 'Événement', 'k-event', 'Congrès algérien de cardiologie', 'Congrès · Hôtel El Aurassi, Alger · jour 2 sur 2', 'Validé')}</table>
+  <div class='foot'><span>Demo Pharma</span><span>Page 1 / 1</span></div>
+</div>`
+const pdfMonth = `<div class='a4' style='min-height:420px'>
+  <h1>Planning de Karim Saadi</h1>
+  <div class='meta'><span>VM · Cardio Alger · novembre 2026</span><span>Téléchargé le 16 nov. 2026 à 08:14</span></div>
+  <div class='dayhead'>Dimanche 1 novembre</div><div class='holiday'>Jour férié : Fête de la Révolution</div>
+  <div class='dayhead'>Lundi 2 novembre</div><table>
+   ${row('09:00', 'Visite', 'k-visit', 'Dr Nora Saidi', 'Cardiologie · Bab Ezzouar', 'Réalisée')}
+   ${row('10:30', 'Visite', 'k-visit', 'Dr Amel Rahal', 'Cardiologie · Reghaïa', 'Réalisée')}
+   <tr><td colspan='4' style='color:#5B6B66'>… 5 autres visites ce jour</td></tr></table>
+  <div class='dayhead'>Jeudi 12 novembre</div><table>
+   ${row('Journée', 'Activité', 'k-act', 'Formation', 'Activité hors terrain', '')}</table>
+  <div style='color:#5B6B66;text-align:center;margin-top:6px'>…</div>
+  <div class='foot'><span>Demo Pharma</span><span>Page 1 / 5</span></div>
+</div>`
+const f5 = `<div class='pdfwrap'>${pdf}<div style='display:flex;flex-direction:column;gap:14px;flex:1;min-width:0'>
+  <div class='why'>${I.info}<span>« PDF » sur la vue semaine de Karim : <b>Planning Karim Saadi 2026-11-15.pdf</b>. Un bloc par jour qui a quelque chose ; vendredi et samedi vides ne sont pas imprimés. Chaque ligne : heure (ou « Journée »), sorte, titre, lieu ou détail, état.</span></div>
+  <div class='why'>${I.info}<span>Sur la vue mois, le même PDF couvre le mois (une page par semaine au plus) ; un jour férié est une ligne ; une journée d'activité aussi. Toutes les visites du jour sont listées (l'aperçu ci-dessous coupe pour la place).</span></div>
+  ${pdfMonth}</div></div>`
+
+document.getElementById('frames').innerHTML = [
+  label(1, `<strong>Le planning de Karim, vue mois.</strong> En plus des visites, des activités et des jours fériés : ses séances de coaching avec Nadia (4 nov. acceptée, 17 nov. planifiée) et le congrès des 18–19 nov. où il est participant. Un bouton « PDF » dans la barre ; la légende gagne deux pastilles.`) + frame('Karim Saadi · VM', f1, 820),
+  label(2, `<strong>Vue semaine.</strong> La séance passe avant les visites du jour ; l'événement montre ses heures, son lieu et « jour 1 sur 2 ». Un clic l'ouvre.`) + frame('Karim Saadi · VM', f2, 820),
+  label(3, `<strong>Vue jour.</strong> La séance n'a pas d'heure : elle va dans « Sans heure ». Les visites restent glissables comme aujourd'hui.`) + frame('Karim Saadi · VM', f3, 820),
+  label(4, `<strong>Le planning de Nadia (superviseure).</strong> Les séances qu'elle donne, avec le nom du coaché ; « en retard » pour une séance passée non validée ; la soirée qu'elle organise.`) + frame('Nadia Amrani · superviseure', f4, 820),
+  label(5, `<strong>Le PDF.</strong> La personne et la période affichées, un bloc par jour, dans la langue de la personne qui télécharge.`) + `<div class='frame' style='min-height:900px;background:#D9DED9'>${f5}</div>`,
+].join('')
+</script>
+</body></html>

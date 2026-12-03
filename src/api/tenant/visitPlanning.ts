@@ -77,6 +77,34 @@ export interface VisitCalendar {
   plan_approval: boolean
   max_doctors_per_day: number | null
   default_canal: { id: number; name: string } | null
+  /** docs/api/planning-agenda.md: null without `coaching-sessions.show`. */
+  coaching: CalendarSession[] | null
+  /** null without `events.show`. */
+  events: CalendarEvent[] | null
+}
+
+/** A coaching session of the person, as coach or as the one coached. `late` = planned and its day has passed. */
+export interface CalendarSession {
+  id: number
+  date: string
+  state: 'planned' | 'late' | 'validated' | 'accepted' | 'refused'
+  as: 'coach' | 'coached'
+  other: { id: number; full_name: string } | null
+  program: string | null
+}
+
+/** A validated or closed event the person organises or takes part in; it may last several days. */
+export interface CalendarEvent {
+  id: number
+  name: string
+  type: string | null
+  status: 'validated' | 'closed'
+  start_at: string
+  end_at: string
+  place: string | null
+  wilaya: string | null
+  online: boolean
+  as: 'organiser' | 'participant'
 }
 
 export interface PlanningProfessional {
@@ -114,6 +142,9 @@ export interface VisitSettings {
 const data = <T>(request: Promise<{ data: { data: T } }>) => request.then((response) => response.data.data)
 
 export const fetchVisitCalendar = (params: { user_id?: number; from: string; to: string }) => data<VisitCalendar>(client.get('/visits/calendar', { params }))
+/** The same person and period as a PDF file (docs/api/planning-agenda.md). */
+export const fetchPlanningPdf = (params: { user_id?: number; from: string; to: string }) =>
+  client.get<Blob>('/visits/calendar/pdf', { params, responseType: 'blob' }).then(response => response.data)
 export const fetchPlanningProfessionals = (params: { user_id?: number; date: string; q?: string; left?: 0 | 1; per_page?: number }) =>
   client.get<{ data: PlanningProfessional[]; meta: { total: number; left: number; cycle_id: number | null } }>('/visits/calendar/professionals', { params })
     .then((response) => ({ items: response.data.data, ...response.data.meta }))
